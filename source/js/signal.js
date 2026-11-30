@@ -1,7 +1,7 @@
 /* global CONFIG */
 
 // SIGNAL interface: the hero's particle wordmark and wave, the moon at the
-// end of a post, 札记 filters, 远征 folds, and small header behaviour.
+// end of a post, 星河 filters, and small header behaviour.
 // The mouse only nudges what is already there: a slight parallax and a
 // magnet on the hero. The cursor itself is drawn by signal-cursor.js. None
 // of it runs for touch, and what moves stays still with reduced motion.
@@ -397,23 +397,9 @@
     });
   }
 
-  /* ───── 远征: a long series unfolds on its button ───── */
-  $$('.learning-path-card [data-fold-toggle]').forEach(toggle => {
-    const card = toggle.closest('.learning-path-card');
-    const label = toggle.textContent;
-    const setFold = open => {
-      card.classList.toggle('is-unfolded', open);
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.textContent = open ? '收起' : label;
-      if (!open) card.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
-    };
-    toggle.addEventListener('click', () => setFold(!card.classList.contains('is-unfolded')));
-    if (location.hash === '#' + card.id) setFold(true);
-  });
-
   /* ───── Navigation marks the page you are on ───── */
-  // Each menu word opens a page (札记 /archives/, 远征 /learning-paths/,
-  // 疆域 /categories/); pages under it count too, and a post belongs to 札记.
+  // Each menu word opens a page (星河 /archives/, 星罗 /tags/,
+  // 星宿 /categories/); pages under it count too, and a post belongs to 星河.
   const root = (window.CONFIG && CONFIG.root) || '/';
   $$('.main-menu .menu-item a[href]').forEach(link => {
     const path = link.pathname;

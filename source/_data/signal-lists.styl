@@ -177,3 +177,217 @@
     font-size: 14px;
   }
 }
+
+// 星罗 (/tags/): every tag a star (scripts/signal-stars.js,
+// source/js/signal-stars.js). Size and brightness follow --mag (0..1).
+@css {
+  .star-map {
+    text-align: left;
+  }
+
+  .star-map-meta,
+  .star-hint {
+    margin: 0 0 8px;
+    color: var(--mute);
+    font: 12px var(--f-mono);
+    letter-spacing: .1em;
+  }
+
+  .star-hint {
+    margin-top: 28px;
+    letter-spacing: .04em;
+  }
+
+  .star-sky {
+    position: relative;
+    margin: 8px -12px 0;
+  }
+
+  .star-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .star-lines line {
+    stroke: var(--cyan);
+    stroke-opacity: .28;
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+  }
+
+  .star-list {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .star {
+    position: relative;
+    height: 104px;
+    margin: 0;
+  }
+
+  .post-body .star-link {
+    position: absolute;
+    left: calc(50% + var(--dx));
+    top: calc(50% + var(--dy));
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 6px;
+    align-items: baseline;
+    justify-items: start;
+    transform: translate(-6px, -10px);
+    border: 0;
+    color: var(--text);
+    font: 400 13px/1.3 var(--f-mono);
+    white-space: nowrap;
+    transition: color var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease);
+  }
+
+  .star-dot {
+    grid-column: 1 / -1;
+    width: calc(3px + var(--mag) * 9px);
+    height: calc(3px + var(--mag) * 9px);
+    margin-bottom: 8px;
+    border-radius: 50%;
+    background: #fff;
+    opacity: calc(.55 + var(--mag) * .45);
+    box-shadow:
+      0 0 calc(4px + var(--mag) * 14px) rgba(124, 236, 255, calc(.25 + var(--mag) * .45)),
+      0 0 calc(var(--mag) * 34px) rgba(168, 139, 255, calc(var(--mag) * .35));
+    animation: star-twinkle 6s var(--tw) ease-in-out infinite;
+    transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+  }
+
+  .star-name {
+    color: inherit;
+  }
+
+  .star-count {
+    color: var(--mute);
+    font-size: 11px;
+  }
+
+  .star-link:hover,
+  .star-link:focus-visible,
+  .star-link.is-on {
+    color: var(--cyan);
+  }
+
+  .star-link:hover .star-dot,
+  .star-link.is-on .star-dot {
+    transform: scale(1.35);
+    box-shadow: 0 0 18px rgba(124, 236, 255, .8);
+    opacity: 1;
+  }
+
+  .has-selection .star-link:not(.is-on):not(.is-near) {
+    opacity: .35;
+  }
+
+  .star-link.is-near {
+    color: var(--fg);
+  }
+
+  @keyframes star-twinkle {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(.6); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .star-dot { animation: none; }
+  }
+
+  .star-panel {
+    margin-top: 28px;
+    border-top: 1px solid var(--line);
+  }
+
+  .post-body .star-panel-title {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 26px 0 10px;
+    padding: 0;
+    border: 0;
+    color: var(--fg);
+    font: 400 26px/1.3 var(--f-mono);
+  }
+
+  .star-panel-hash {
+    margin-right: -10px;
+    color: var(--mute);
+  }
+
+  .star-panel-title small {
+    color: var(--mute);
+    font-size: 12px;
+    letter-spacing: .1em;
+  }
+
+  .post-body .star-panel-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .post-body .star-panel-list li {
+    margin: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .post-body .star-panel-list a {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 16px;
+    align-items: baseline;
+    padding: 16px 4px;
+    border: 0;
+    color: var(--text);
+    transition: color var(--t-fast) var(--ease);
+  }
+
+  .post-body .star-panel-list a:hover {
+    color: var(--cyan);
+  }
+
+  .star-panel-list time {
+    color: var(--mute);
+    font: 12px var(--f-mono);
+  }
+
+  @media (max-width: 767px) {
+    .star-sky {
+      margin: 8px 0 0;
+    }
+
+    .star-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .star {
+      height: 76px;
+    }
+
+    /* Narrow cells: centre the label under its star and halve the
+       jitter so no name runs off the screen. */
+    .post-body .star-link {
+      left: calc(50% + var(--dx) / 2);
+      top: calc(50% + var(--dy) / 2);
+      justify-items: center;
+      transform: translate(-50%, -10px);
+      font-size: 12px;
+    }
+
+    .post-body .star-panel-list a {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+  }
+}

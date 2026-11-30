@@ -135,28 +135,6 @@ blog_runtime:
   enable: true
   since: '2026-05-08T20:20:31+08:00'
 
-# Learning paths / series page
-# Posts use `series: Name` first, then fall back to `categories`.
-# Posts with the same `order` in a series are drawn side by side as a branch.
-learning_paths:
-  enable: true
-  path: learning-paths/
-  title: 远征
-  subtitle: a route through the series
-  description: 按专栏整理的系列教程，循序渐进地开始学习。
-  category_fallback: true
-  # A series longer than this many posts is folded behind a button.
-  fold_after: 6
-  # Optional steps not written yet, listed without a link:
-  planned:
-    PWN · 堆:
-      - title: 认识堆（2）tcache poisoning
-        order: 2
-  # Collections rather than sequences: every post is on equal footing,
-  # shown with a dot instead of a step number.
-  unordered:
-    - 其他
-
 # Home page 疆域 cards, one per top-level category.
 # Categories missing here still appear, with an emblem generated from the name.
 # emblem: flag, or rose (default).

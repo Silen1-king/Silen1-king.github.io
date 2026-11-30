@@ -17,10 +17,10 @@ scheme: Mist
 # Each menu word opens its full page; the home page keeps the same words
 # as section headings. 年鉴 (stats) lives on the home page only.
 menu:
-  札记: /archives/ || fa fa-book
-  远征: /learning-paths/ || fa fa-route
-  疆域: /categories/ || fa fa-compass
-  漫游: /wander/ || fa fa-globe
+  星河: /archives/ || fa fa-book
+  星罗: /tags/ || fa fa-star
+  星宿: /categories/ || fa fa-compass
+  星槎: /wander/ || fa fa-globe
   # 友链: /friends/ || fa fa-link   (shown once friends.yml has someone)
 
 menu_settings:

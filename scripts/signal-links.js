@@ -23,7 +23,7 @@ const FRIENDS = {
 
 const WANDER = {
   path: 'wander/index.html',
-  title: '漫游',
+  title: '星槎',
   subtitle: 'off the map',
   description: '专业以外的地方，凭兴趣逛逛。'
 };

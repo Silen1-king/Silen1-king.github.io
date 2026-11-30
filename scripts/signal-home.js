@@ -147,7 +147,7 @@ hexo.extend.helper.register('signal_codex_filters', function signalCodexFilters(
   if (realms.length < 2) {
     return `<span class="signal-count">${entries} ${entries === 1 ? 'entry' : 'entries'}</span>`;
   }
-  return `<div class="signal-chips" role="group" aria-label="按疆域筛选" data-realm-filters>
+  return `<div class="signal-chips" role="group" aria-label="按星宿筛选" data-realm-filters>
     <button class="signal-chip" type="button" aria-pressed="true" data-realm-filter="">All</button>
     ${realms.map(realm => `<button class="signal-chip" type="button" aria-pressed="false" data-realm-filter="${escapeHtml(realm.name)}">${escapeHtml(realm.name)}</button>`).join('')}
   </div>`;
