@@ -986,3 +986,45 @@
     }
   }
 }
+
+// The sky beside each menu page's title (source/js/signal-sky.js).
+@css {
+  .has-sky {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .has-sky > :not(.signal-sky) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .signal-sky {
+    position: absolute;
+    z-index: 0;
+    top: -36px;
+    right: -24px;
+    width: min(640px, 66%);
+    height: calc(100% - 20px);
+    pointer-events: none;
+    /* fade out on all four sides so the sky has no edge */
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 32%, #000 88%, transparent), linear-gradient(transparent, #000 16%, #000 82%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent, #000 32%, #000 88%, transparent), linear-gradient(transparent, #000 16%, #000 82%, transparent);
+    mask-composite: intersect;
+  }
+
+  /* 星河 runs long and thin across most of the head. */
+  .signal-sky[data-scene="river"] {
+    width: min(860px, 84%);
+  }
+
+  @media (max-width: 767px) {
+    .signal-sky,
+    .signal-sky[data-scene="river"] {
+      right: 0;
+      width: 78%;
+      opacity: .75;
+    }
+  }
+}
