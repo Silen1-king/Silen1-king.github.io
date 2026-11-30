@@ -1,6 +1,7 @@
 ---
 title: pwn解题-not_the_same_3dsctf_2016
 date: 2026-11-30 01:38:00
+updated: 2026-12-01 01:22:46
 description: 3DSCTF 2016 的一道 32 位栈溢出：先 ret2text 跳到 get_secret 把 flag 读进内存，再在栈上接出一次 printf("%s\n", fl4g) 调用，把本来不会输出的 flag 打印出来。
 categories: CTF
 tags:
@@ -29,7 +30,13 @@ sub 了一个 60 的空间，但是 gets 是在 +0xf 的地方
 nm ./chall | grep ' T '
 ```
 
-（学到一个更好的：`nm -n ./chall | grep ' T '`，`-n`：按照符号的地址从小到大排序）
+学到一个更好的：
+
+```bash
+nm -n ./chall | grep ' T '
+```
+
+`-n`：按照符号的地址从小到大排序
 
 发现 `080489a0 T get_secret`
 
