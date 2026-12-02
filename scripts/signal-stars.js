@@ -95,7 +95,7 @@ function renderStarMap(site, urlFor) {
       <ul class="star-list">${stars}</ul>
     </div>
     <section class="star-panel" data-star-panel hidden aria-live="polite"></section>
-    <p class="star-hint" data-star-hint>点一颗星，看看哪些文章提到了它。</p>
+    <p class="star-hint" data-star-hint>点一颗星，看看哪些文章提到了它；再点别的星，可以叠在一起筛选。</p>
     <script type="application/json" data-star-data>${json}</script>
   </div>
   <script src="${escapeHtml(urlFor('/js/signal-stars.js'))}" defer></script>`;

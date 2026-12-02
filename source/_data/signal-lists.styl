@@ -309,11 +309,20 @@
     border-top: 1px solid var(--line);
   }
 
-  .post-body .star-panel-title {
+  .star-panel-head {
     display: flex;
     align-items: baseline;
-    gap: 12px;
+    justify-content: space-between;
+    gap: 16px;
     margin: 26px 0 10px;
+  }
+
+  .post-body .star-panel-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 12px;
+    margin: 0;
     padding: 0;
     border: 0;
     color: var(--fg);
@@ -321,8 +330,70 @@
   }
 
   .star-panel-hash {
-    margin-right: -10px;
     color: var(--mute);
+  }
+
+  /* One chosen tag in the panel title; the × takes it away. */
+  .star-chip {
+    display: inline-flex;
+    align-items: baseline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    cursor: pointer;
+    transition: color var(--t-fast) var(--ease);
+  }
+
+  .star-chip-x {
+    margin-left: 6px;
+    color: var(--mute);
+    font-size: .6em;
+    transition: color var(--t-fast) var(--ease);
+  }
+
+  .star-chip:hover,
+  .star-chip:focus-visible,
+  .star-chip:hover .star-chip-x,
+  .star-chip:focus-visible .star-chip-x {
+    color: var(--cyan);
+  }
+
+  .star-chip-and {
+    color: var(--mute);
+    font-size: .7em;
+  }
+
+  .star-clear {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--mute);
+    font: 12px var(--f-mono);
+    letter-spacing: .1em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--t-fast) var(--ease);
+  }
+
+  .star-clear:hover,
+  .star-clear:focus-visible {
+    color: var(--cyan);
+  }
+
+  .star-panel-empty {
+    margin: 8px 0 0;
+    color: var(--mute);
+    font-size: 14px;
+  }
+
+  .star-lines polyline.is-chain {
+    fill: none;
+    stroke: var(--cyan);
+    stroke-opacity: .6;
+    stroke-width: 1;
+    stroke-dasharray: none;
   }
 
   .star-panel-title small {
