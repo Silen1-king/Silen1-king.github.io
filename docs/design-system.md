@@ -180,17 +180,15 @@
   头像必须放在站内 `source/images/friends/`（CSP 不加载外站图片），没有头像显示名字首字母。
   友链还没有人时，导航栏里那一行在 `_config.next.yml` 中注释掉，有人后再打开。
 
-## 关于
+## 首页自述
 
-`/about/` 由 `scripts/signal-about.js` 生成，导航第五项。手写的只有
-`source/_data/about.yml`：`intro`（自述，`zh` / `en`，空一行分段）、`facts`
-（简况，现在为空）、`elsewhere`（别处的链接，邮箱写 `mailto:`）。其余自动生成：
-
-- 最近：最近发布或更新的三篇文章，加一本在读的书（读书笔记本身不重复列在文章里）。
-- 写些什么：每个疆域和篇数，按篇数排。
-
-样式沿用星槎的细线列表（`signal-pages.styl` 末尾的 `about-*`），没有星空场景、
-没有新颜色。
+首页首屏口号下面两行自述，再一排联系方式的图标（GitHub、邮箱）。内容在
+`source/_data/self.yml`（`lines` 每行一句，`links` 每项 `name`、`url`、`icon`），
+由 `scripts/signal-home.js` 的 `renderHero` 画出。自述里两个空格画成一道青色短竖线，
+`~词~` 是暗的「噪声」（`--mute`、字距放宽），`*词*` 是亮的「信号」（`--cyan`），
+末尾一个慢慢呼吸的青色光点（减少动态效果时不动）。图标是线条或剪影 SVG，颜色跟
+`--mute`，指着时变青，名字写在 `aria-label` 和 `title` 里。2026-12 起取代原来的
+关于页（加一删一：删了 `/about/` 和导航第五项）。
 
 ## 暗室（隐藏日记）
 

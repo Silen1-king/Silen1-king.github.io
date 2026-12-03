@@ -4,7 +4,8 @@
  * The home page, rendered by themes/next/layout/index.njk: the hero, then
  * the newest entries. Everything else lives on its own page.
  *
- *   signal_home_hero()      hero, with a link to the newest entry
+ *   signal_home_hero()      hero: slogan, self-introduction and contact
+ *                            icons (source/_data/self.yml), newest entry
  *   signal_codex(posts)     札记 rows for the current index page
  *   signal_codex_paged(page)  every 札记 row, those off this index page
  *                            hidden, so the realm filter can page through
@@ -83,7 +84,38 @@ function realmList(site, config) {
   });
 }
 
-function renderHero(config, latest, total, urlFor) {
+// Contact icons beside the self-introduction, drawn like the site's other
+// icons: 24-unit box, 1.6 stroke or a plain silhouette, coloured by text.
+const SELF_ICONS = {
+  github: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.1-1.46-1.1-1.46-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.3 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>',
+  mail: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6.5L20.5 7"/></g></svg>'
+};
+
+// One line of the self-introduction: a double space becomes a short cyan
+// tick, ~word~ is dim noise and *word* the lit signal.
+function selfLine(line) {
+  return escapeHtml(line)
+    .replace(/~([^~]+)~/g, '<span class="self-noise">$1</span>')
+    .replace(/\*([^*]+)\*/g, '<span class="self-signal">$1</span>')
+    .replace(/ {2,}/g, ' <span class="self-tick" aria-hidden="true"></span> ');
+}
+
+function renderSelf(self) {
+  const lines = toArray(self && self.lines).map(line => String(line || '').trim()).filter(Boolean);
+  const links = toArray(self && self.links).filter(link => link && link.url && SELF_ICONS[link.icon]);
+  if (!lines.length && !links.length) return '';
+  return `
+        <div class="signal-hero-self">
+          ${lines.length ? `<p class="signal-hero-lines" lang="en">${lines.map(selfLine).join('<br>')}<span class="self-dot" aria-hidden="true"></span></p>` : ''}
+          ${links.length ? `<p class="signal-hero-links">${links.map(link => {
+            const url = String(link.url).trim();
+            const external = /^https?:/i.test(url);
+            return `<a href="${escapeHtml(url)}" aria-label="${escapeHtml(link.name)}" title="${escapeHtml(link.name)}"${external ? ' target="_blank" rel="noopener me"' : ''}>${SELF_ICONS[link.icon]}</a>`;
+          }).join('')}</p>` : ''}
+        </div>`;
+}
+
+function renderHero(config, latest, total, urlFor, self) {
   const wordmark = (config.signal && config.signal.wordmark) || 'SILEN1';
   const latestLink = latest ? `
         <a class="signal-hero-latest" href="${escapeHtml(urlFor(latest.path))}">
@@ -95,7 +127,9 @@ function renderHero(config, latest, total, urlFor) {
     <div class="signal-hero-stage">
       <canvas class="signal-hero-canvas" data-wordmark="${escapeHtml(wordmark)}" aria-hidden="true"></canvas>
       <div class="signal-hero-copy">
-        <h1 class="signal-hero-title" id="signal-hero-title">Signal,<br><span>out of noise.</span></h1>${latestLink}
+        <h1 class="signal-hero-title" id="signal-hero-title">Signal,<br><span>out of noise.</span></h1>
+        <div class="signal-hero-side">${renderSelf(self)}${latestLink}
+        </div>
       </div>
       <span class="signal-scroll-hint" aria-hidden="true"></span>
     </div>
@@ -134,7 +168,7 @@ function renderCodexRow(post, urlFor) {
 hexo.extend.helper.register('signal_home_hero', function signalHomeHero() {
   const urlFor = path => this.url_for(path);
   const posts = sortedPosts(this.site);
-  return renderHero(this.config, posts[0], posts.length, urlFor);
+  return renderHero(this.config, posts[0], posts.length, urlFor, this.site.data && this.site.data.self);
 });
 
 hexo.extend.helper.register('signal_reading_minutes', function signalReadingMinutes(post) {

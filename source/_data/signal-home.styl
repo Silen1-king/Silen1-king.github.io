@@ -185,6 +185,96 @@
     border-bottom-color: var(--cyan);
   }
 
+  /* Self-introduction under the slogan, then the contact icons. */
+  .signal-hero-side {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+
+  .signal-hero-self {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .signal-hero-lines {
+    margin: 0;
+    color: var(--text);
+    font: 400 14px/1.75 var(--f-mono);
+    letter-spacing: .04em;
+  }
+
+  /* Never give up | No mercy: the double space is a short signal tick. */
+  .self-tick {
+    display: inline-block;
+    width: 1px;
+    height: .9em;
+    margin: 0 .3em;
+    background: var(--cyan);
+    vertical-align: -.1em;
+    opacity: .8;
+  }
+
+  /* From nothing to something: noise stays dim, the signal is lit. */
+  .self-noise {
+    color: var(--mute);
+    letter-spacing: .14em;
+  }
+
+  .self-signal {
+    color: var(--cyan);
+  }
+
+  /* A phosphor dot after the last word, breathing slowly. */
+  .self-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: .6em;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+    vertical-align: .1em;
+    animation: self-breathe 2.4s var(--ease) infinite alternate;
+  }
+
+  @keyframes self-breathe {
+    from { opacity: .25; }
+    to { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .self-dot {
+      animation: none;
+    }
+  }
+
+  .signal-hero-links {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 0 -8px;
+  }
+
+  .signal-hero-links a {
+    display: inline-flex;
+    padding: 8px;
+    border: 0;
+    color: var(--mute);
+    pointer-events: auto;
+    transition: color var(--t-fast) var(--ease);
+  }
+
+  .signal-hero-links a:hover,
+  .signal-hero-links a:focus-visible {
+    color: var(--cyan);
+  }
+
+  .signal-hero-links svg {
+    width: 22px;
+    height: 22px;
+  }
+
   .signal-hero-title span {
     padding-right: .08em;
     background: linear-gradient(90deg, var(--cyan), var(--violet));

@@ -1,0 +1,20 @@
+# 首页首屏的自述和联系方式（scripts/signal-home.js renderHero）。
+#
+# lines：自述，每行一句。两个空格显示成一道青色短竖线；
+#   ~词~ 显示成暗的「噪声」，*词* 显示成亮的「信号」（符号本身不显示）。
+#   最后一行末尾有一个慢慢呼吸的光点。
+# links：联系方式，显示成一排图标。
+#   name: 名字（读屏和鼠标悬停时显示）
+#   url:  链接，邮箱写 mailto:xxx@example.com
+#   icon: github 或 mail
+lines:
+  - Never give up  No mercy
+  - From ~nothing~ to *something*
+
+links:
+  - name: GitHub
+    url: https://github.com/Silen1-king
+    icon: github
+  - name: 邮箱 jackfanle75@gmail.com
+    url: mailto:jackfanle75@gmail.com
+    icon: mail
