@@ -7,6 +7,7 @@ tags:
   - pwn
   - stack-overflow
   - ret2text
+  - 函数传参
 ---
 
 文件：
