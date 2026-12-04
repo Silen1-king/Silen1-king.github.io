@@ -6,7 +6,7 @@
 # links：联系方式，显示成一排图标。
 #   name: 名字（读屏和鼠标悬停时显示）
 #   url:  链接，邮箱写 mailto:xxx@example.com
-#   icon: github 或 mail
+#   icon: github、mail、bilibili、youtube 或 douyin
 lines:
   - Never give up  No mercy
   - From ~nothing~ to *something*
@@ -18,3 +18,12 @@ links:
   - name: 邮箱 jackfanle75@gmail.com
     url: mailto:jackfanle75@gmail.com
     icon: mail
+  - name: 哔哩哔哩
+    url: https://space.bilibili.com/1322459755
+    icon: bilibili
+  - name: YouTube
+    url: https://www.youtube.com/@FanleJack
+    icon: youtube
+  - name: 抖音
+    url: https://v.douyin.com/Jx7Iv4dSc0M/
+    icon: douyin
