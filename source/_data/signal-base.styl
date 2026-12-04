@@ -144,9 +144,12 @@
 
   /* signal-cursor.js hides the cursor on the page scrollbar and sets
      .signal-cursor-edge while the pointer is there; the thumb lights up.
+     The same for a code block's own scrollbar, via .signal-scrollbar-lit
+     on the element that scrolls.
      A variable, because Chrome won't restyle the page scrollbar from a
      class selector on html. */
-  html.signal-cursor-edge {
+  html.signal-cursor-edge,
+  .signal-scrollbar-lit {
     --scrollbar-lit: var(--cyan);
   }
 

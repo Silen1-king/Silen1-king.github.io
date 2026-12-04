@@ -49,6 +49,7 @@
   const trail = [];
   const rings = [];
   let look = { kind: 'gone' };
+  let litBar = null;
   let sizedElement = null;
   let fontSize = 16;
   let raf = 0;
@@ -91,11 +92,38 @@
     return { x: rect.left - pad, y: rect.top - pad, w: rect.width + pad * 2, h: rect.height + pad * 2 };
   }
 
+  // The element whose own scrollbar is under the pointer, if any. While its
+  // thumb is dragged the browser sends no pointer moves, so a dot drawn
+  // there would stay put while the thumb slides away under it.
+  function scrollbarAt(element) {
+    for (let el = element; el && el !== document.body && el !== root; el = el.parentElement) {
+      const sideways = el.offsetHeight - el.clientHeight - el.clientTop;
+      const upright = el.offsetWidth - el.clientWidth - el.clientLeft;
+      if (sideways <= 0 && upright <= 0) continue;
+      const r = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      const bottom = r.bottom - parseFloat(style.borderBottomWidth);
+      const right = r.right - parseFloat(style.borderRightWidth);
+      if (el.scrollWidth > el.clientWidth && pointer.y >= r.top + el.clientTop + el.clientHeight && pointer.y < bottom) return el;
+      if (el.scrollHeight > el.clientHeight && pointer.x >= r.left + el.clientLeft + el.clientWidth && pointer.x < right) return el;
+    }
+    return null;
+  }
+
+  function light(bar) {
+    if (bar === litBar) return;
+    if (litBar) litBar.classList.remove('signal-scrollbar-lit');
+    if (bar) bar.classList.add('signal-scrollbar-lit');
+    litBar = bar;
+  }
+
   function classify() {
     if (!pointer.on || pointer.x >= width || pointer.y >= height) return { kind: 'gone' };
     const element = document.elementFromPoint(pointer.x, pointer.y);
     // The comments are another page inside an iframe, with their own cursor.
     if (!element || element.tagName === 'IFRAME') return { kind: 'gone' };
+    const bar = scrollbarAt(element);
+    if (bar) return { kind: 'gone', bar };
     const target = element.closest(CLICKABLE);
     if (target) {
       const box = boxOf(target);
@@ -227,6 +255,7 @@
     raf = 0;
     if (root.clientWidth !== width || root.clientHeight !== height) resize();
     look = classify();
+    light(look.bar || null);
     const shown = look.kind !== 'gone';
 
     if (!shown) trail.length = 0;
