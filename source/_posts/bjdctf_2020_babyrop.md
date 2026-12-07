@@ -1,6 +1,7 @@
 ---
 title: pwn解题-bjdctf_2020_babyrop
 date: 2026-12-08 03:45:28
+updated: 2026-12-08 03:54:45
 description: NX 开启、No PIE 的 64 位栈溢出，但程序里没有 system 也没有 /bin/sh：先用 pop rdi; ret 泄露 puts 的 GOT 真实地址，靠 LibcSearcher 定位 libc 基址，再返回 main 跑第二条 ROP 链调 system("/bin/sh") 拿 shell。
 categories: CTF
 tags:
@@ -84,10 +85,10 @@ vuln 返回
 64 位用户态地址通常只有低 6 字节有效，因此接收到一行信息后，需要补到 8 字节
 
 ```python
-leak = p.recvline(keepends=False)
+leak = p.recvline(drop=True)
 ```
 
-keepends=False：关键参数，指定返回结果中不包含末尾的换行符 \n（默认值是 True，会把 \n 一起留下，6 字节变成 7 字节），这样拿到的就是干净的 6 字节
+drop=True：关键参数，丢掉末尾的换行符 \n（drop 默认是 False，会把 \n 一起留下，6 字节变成 7 字节），这样拿到的就是干净的 6 字节
 
 ```python
 leaked_puts = u64(leak.ljust(8, b'\x00'))
