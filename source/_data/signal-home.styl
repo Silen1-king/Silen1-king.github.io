@@ -532,4 +532,121 @@
 
     }
   }
+
+  /* ───── A pixel by the moon ─────
+     One star in the open sky just above the moon, in the colour of the pixel I
+     adopted in a NASA star map: dim red on the night, almost invisible.
+     Pointing at it names it; a click opens the picture. It leaves with the
+     moon (.signal-past-hero). */
+  .signal-pixel {
+    position: fixed;
+    top: calc(var(--moon-top) - 40px);
+    right: calc(var(--moon-right) + var(--moon-w) * .16);
+    z-index: 2;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: var(--cursor-pointer, pointer);
+    transition: opacity var(--t-slow) var(--ease), visibility var(--t-slow);
+  }
+
+  .signal-pixel::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    margin: -1.5px 0 0 -1.5px;
+    background: var(--pixel);
+    box-shadow: 0 0 4px 1px var(--pixel);
+    transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+  }
+
+  .signal-pixel:hover::before,
+  .signal-pixel:focus-visible::before {
+    transform: scale(1.6);
+    box-shadow: 0 0 8px 3px var(--pixel);
+  }
+
+  .signal-pixel:focus-visible {
+    outline: 1px dashed var(--line-2);
+  }
+
+  :root.signal-past-hero .signal-pixel,
+  :root.blog-intro-pending .signal-pixel {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .signal-pixel-tip {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 6px);
+    padding: 5px 9px;
+    border: 1px solid var(--line);
+    background: var(--ink);
+    color: var(--mute);
+    font: 12px/1.4 var(--f-mono);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-50%);
+    transition: opacity var(--t-fast) var(--ease);
+  }
+
+  @media (hover: hover) {
+    .signal-pixel:hover .signal-pixel-tip {
+      opacity: 1;
+    }
+  }
+
+  .signal-pixel:focus-visible .signal-pixel-tip {
+    opacity: 1;
+  }
+
+  .signal-pixel-dialog {
+    max-width: none;
+    max-height: none;
+    box-sizing: border-box;
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    padding: 24px;
+    border: 0;
+    background: rgba(5, 6, 11, .94);
+    place-items: center;
+  }
+
+  .signal-pixel-dialog[open] {
+    display: grid;
+  }
+
+  .signal-pixel-dialog .image-zoom-figure img {
+    width: auto;
+    height: auto;
+    max-width: calc(100vw - 48px);
+    max-height: calc(100dvh - 150px);
+  }
+
+  .signal-pixel-dialog::backdrop {
+    background: transparent;
+  }
+
+  .signal-pixel-swatch {
+    display: inline-block;
+    width: .8em;
+    height: .8em;
+    vertical-align: -.05em;
+    background: var(--pixel);
+    border: 1px solid var(--line-2);
+  }
+
+  @media (max-width: 767px) {
+    .signal-pixel {
+      top: calc(var(--moon-top) - 50px);
+    }
+  }
 }

@@ -118,6 +118,32 @@ function renderSelf(self) {
         </div>`;
 }
 
+// A star by the moon in the colour of the one pixel I adopted in a NASA
+// star map. Almost invisible until found: pointing at it names it, a click
+// opens the picture (signal.js). /#pixel opens it straight away (星槎).
+const PIXEL = {
+  id: '604907',
+  coords: '31527, 15606',
+  color: '#573335',
+  image: 'images/pixel/nasa-pixel.jpg',
+  source: 'https://science.nasa.gov/mission/roman-space-telescope/adopt-a-pixel/'
+};
+
+function renderPixel(urlFor) {
+  const label = `我在 NASA 星图里的像素 #${PIXEL.id} · 坐标 [${PIXEL.coords}]`;
+  return `
+    <button class="signal-pixel" type="button" data-pixel-open aria-haspopup="dialog" aria-label="${escapeHtml(label)}" style="--pixel:${PIXEL.color}">
+      <span class="signal-pixel-tip" aria-hidden="true">${escapeHtml(label)}</span>
+    </button>
+    <dialog class="signal-pixel-dialog" data-pixel-dialog aria-label="${escapeHtml(label)}">
+      <form method="dialog"><button class="image-zoom-close" aria-label="关闭">×</button></form>
+      <figure class="image-zoom-figure">
+        <img src="${escapeHtml(urlFor(PIXEL.image))}" alt="NASA 星云图，右侧圈出的那一点是我的像素" width="1165" height="777" loading="lazy" decoding="async">
+        <figcaption>${escapeHtml(label)} · <span class="signal-pixel-swatch" style="--pixel:${PIXEL.color}"></span> ${PIXEL.color}<br><a href="${escapeHtml(PIXEL.source)}" target="_blank" rel="noopener">NASA 罗曼太空望远镜 · Adopt a Pixel ↗</a></figcaption>
+      </figure>
+    </dialog>`;
+}
+
 function renderHero(config, latest, total, urlFor, self) {
   const wordmark = (config.signal && config.signal.wordmark) || 'SILEN1';
   const latestLink = latest ? `
@@ -135,7 +161,7 @@ function renderHero(config, latest, total, urlFor, self) {
         </div>
       </div>
       <span class="signal-scroll-hint" aria-hidden="true"></span>
-    </div>
+    </div>${renderPixel(urlFor)}
   </section>`;
 }
 

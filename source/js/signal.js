@@ -329,6 +329,26 @@
     resizeHandlers.push(reduceMotion ? drawStill : buildParticles);
   }
 
+  /* ───── A pixel by the moon (scripts/signal-home.js) ───── */
+  const pixelDialog = $('[data-pixel-dialog]');
+  if (pixelDialog && typeof pixelDialog.showModal === 'function') {
+    const openPixel = () => { if (!pixelDialog.open) pixelDialog.showModal(); };
+    $('[data-pixel-open]')?.addEventListener('click', openPixel);
+    // A click on the dark around the picture closes it.
+    pixelDialog.addEventListener('click', event => {
+      if (event.target === pixelDialog) pixelDialog.close();
+    });
+    // 星槎 links to /#pixel: open it once the intro, if any, has finished.
+    if (location.hash === '#pixel') {
+      if (document.documentElement.classList.contains('blog-intro-pending')) {
+        window.addEventListener('blog-intro:end', openPixel, { once: true });
+      } else {
+        openPixel();
+      }
+    }
+    window.addEventListener('hashchange', () => { if (location.hash === '#pixel') openPixel(); });
+  }
+
   /* ───── 札记: realm filter chips (only rendered for 2+ realms) ───── */
   // Every index page carries all rows, those off its page hidden
   // (scripts/signal-home.js). All keeps the site's own pages and links; a
