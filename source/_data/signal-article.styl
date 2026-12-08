@@ -286,21 +286,27 @@
     background: var(--line);
   }
 
-  /* A single line of code needs no title bar and no line number. */
-  .post-body .code-container:not(:has(td.code .line ~ .line)) {
+  /* A single line of code needs no title bar and no line number. A shell
+     command with its output counts as more than one line (two table rows). */
+  .post-body .code-container:not(:has(.line ~ .line, tr ~ tr)) {
     padding-top: 0;
   }
 
-  .post-body .code-container:not(:has(td.code .line ~ .line))::before,
-  .post-body .code-container:not(:has(td.code .line ~ .line)) .code-lang,
-  .post-body .code-container:not(:has(td.code .line ~ .line)) .gutter {
+  .post-body .code-container:not(:has(.line ~ .line, tr ~ tr))::before,
+  .post-body .code-container:not(:has(.line ~ .line, tr ~ tr)) .code-lang,
+  .post-body .code-container:not(:has(.line ~ .line, tr ~ tr)) .gutter {
     display: none;
   }
 
-  .post-body .code-container:not(:has(td.code .line ~ .line)) .copy-btn {
+  /* Without a title bar the button sits beside the line, in a gutter of its
+     own: the line scrolls inside the space to its left, never under it. */
+  .post-body .code-container:not(:has(.line ~ .line, tr ~ tr)) {
+    padding-right: 72px;
+  }
+
+  .post-body .code-container:not(:has(.line ~ .line, tr ~ tr)) .copy-btn {
     top: 50%;
     transform: translateY(-50%);
-    background: #080a12 !important;
   }
 
   .post-body figure.highlight .table-container,
@@ -397,15 +403,20 @@
     opacity: 1 !important;
   }
 
+  /* One fixed size on every screen: 24px tall, centred in the 36px title bar. */
   .post-body .copy-btn {
     top: 6px;
     right: 8px;
     z-index: 4;
     display: inline-flex;
+    box-sizing: border-box;
+    width: 56px;
     min-width: 0;
+    height: 24px;
     min-height: 0;
     align-items: center;
-    padding: 3px 10px;
+    justify-content: center;
+    padding: 0;
     border: 1px solid var(--line-2);
     border-radius: 2px;
     background: none !important;
@@ -445,10 +456,17 @@
     padding: 46px 16px 16px;
   }
 
+  /* On touch screens the button keeps its size; an invisible margin around it
+     takes the tap instead, so it never grows past the title bar or the frame. */
   @media (any-hover: none), (pointer: coarse) {
     .post-body .copy-btn {
-      min-height: 30px;
       opacity: 1;
+    }
+
+    .post-body .copy-btn::after {
+      content: "";
+      position: absolute;
+      inset: -6px -8px;
     }
   }
 
