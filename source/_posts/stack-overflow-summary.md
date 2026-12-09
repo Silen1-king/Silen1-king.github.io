@@ -1,6 +1,7 @@
 ---
 title: 阶段性栈溢出总结
 date: 2026-12-09 18:14:49
+updated: 2026-12-09 19:42:08
 description: 把这一阶段做过的栈溢出题按题型过一遍：ret2win / ret2text、覆盖局部变量、栈对齐、32 位与 64 位传参、ret2shellcode、ret2libc、整数问题、Canary 绕过、栈迁移，每类附上博客里对应的解题文章，最后记下还没学会的类型和下一步。
 categories: CTF
 tags:
@@ -30,6 +31,8 @@ tags:
 | 08 | 整数问题引起溢出 | 长度检查被绕过 |
 | 09 | Canary 绕过 | 泄露金丝雀 |
 | 10 | 栈迁移 | leave; ret 换栈 |
+| 11 | ret2csu | 没有 pop rdx 时 |
+| 12 | SROP / ret2dlresolve | |
 
 接下来单独的介绍每一个类型
 
