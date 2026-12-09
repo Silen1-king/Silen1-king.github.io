@@ -870,6 +870,36 @@
     letter-spacing: .1em;
   }
 
+  /* friends.yml note: a small tag that takes the address's place on hover. */
+  .friend-note {
+    position: absolute;
+    top: 9px;
+    right: 12px;
+    padding: 1px 8px;
+    border: 1px solid var(--violet);
+    color: var(--violet);
+    font: 12px/1.6 var(--f-body);
+    opacity: 0;
+    transform: translateY(-3px);
+    transition: opacity .2s, transform .2s;
+  }
+
+  .friend-card:hover .friend-note,
+  .friend-card:focus-visible .friend-note {
+    opacity: 1;
+    transform: none;
+  }
+
+  .friend-card:has(.friend-note):hover .friend-loc,
+  .friend-card:has(.friend-note):focus-visible .friend-loc {
+    opacity: 0;
+  }
+
+  @media (hover: none) {
+    .friend-note { opacity: 1; transform: none; }
+    .friend-card:has(.friend-note) .friend-loc { opacity: 0; }
+  }
+
   .friends-empty {
     padding: 28px 0;
     color: var(--mute);

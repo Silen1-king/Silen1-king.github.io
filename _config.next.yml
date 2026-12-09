@@ -21,7 +21,7 @@ menu:
   星罗: /tags/ || fa fa-star
   星宿: /categories/ || fa fa-compass
   星槎: /wander/ || fa fa-globe
-  # 友链: /friends/ || fa fa-link   (shown once friends.yml has someone)
+  友链: /friends/ || fa fa-link
 
 menu_settings:
   icons: false

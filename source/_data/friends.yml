@@ -3,6 +3,11 @@
 # - name: 名字（必填）
 #   url: https://example.com/（必填）
 #   description: 一句话简介（可选）
-#   avatar: /images/friends/example.png（可选，放在 source/images/friends/；
-#           站点的 CSP 不加载外站图片，没有头像就显示名字首字母）
-[]
+#   avatar: 头像（可选）：对方给的 https 链接，或放在 source/images/friends/ 的站内图片；
+#           没有头像就显示名字首字母
+#   note: 鼠标放到卡片上时显示的小标签（可选），比如「师傅」
+- name: Nan0in
+  url: https://nan0in27.cn/
+  description: Love the weired world even зато.Pwn all and escape.
+  avatar: https://nan0in27.cn/avatar.png
+  note: 师傅

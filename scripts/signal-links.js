@@ -17,8 +17,8 @@
 const FRIENDS = {
   path: 'friends/index.html',
   title: '友链',
-  subtitle: 'other signals',
-  description: '朋友们的博客。'
+  subtitle: 'friends · other signals',
+  description: '朋友们的博客。想互换友链，看页面最下面。'
 };
 
 const WANDER = {
@@ -58,17 +58,18 @@ function friendList(data) {
   return list.map((friend, index) => {
     const { name, url, host, description } = site(friend, `friends.yml 第 ${index + 1} 项`);
     const avatar = String(friend.avatar || '').trim();
-    if (avatar && !avatar.startsWith('/')) {
-      throw new Error(`friends.yml「${name}」的 avatar 要放在站内，例如 /images/friends/xxx.png`);
+    if (avatar && !avatar.startsWith('/') && !/^https:\/\//.test(avatar)) {
+      throw new Error(`friends.yml「${name}」的 avatar 要放在站内（/images/friends/xxx.png）或是 https 链接`);
     }
-    return { name, url, host, description, avatar };
+    const note = String(friend.note || '').trim();
+    return { name, url, host, description, avatar, note };
   });
 }
 
 function renderFriend(friend, index, root) {
   const loc = `0x${(index + 1).toString(16).toUpperCase().padStart(2, '0')}`;
   const avatar = friend.avatar
-    ? `<img class="friend-avatar" src="${escapeHtml(root + friend.avatar.replace(/^\//, ''))}" alt="" loading="lazy" width="52" height="52">`
+    ? `<img class="friend-avatar" src="${escapeHtml(friend.avatar.startsWith('/') ? root + friend.avatar.replace(/^\//, '') : friend.avatar)}" alt="" loading="lazy" width="52" height="52" referrerpolicy="no-referrer">`
     : `<span class="friend-avatar friend-avatar-letter" aria-hidden="true">${escapeHtml(Array.from(friend.name)[0].toUpperCase())}</span>`;
   return `<li><a class="friend-card" href="${escapeHtml(friend.url)}" target="_blank" rel="noopener friend">
   ${avatar}
@@ -78,6 +79,7 @@ function renderFriend(friend, index, root) {
     ${friend.description ? `<span class="friend-description">${escapeHtml(friend.description)}</span>` : ''}
   </span>
   <span class="friend-loc" aria-hidden="true">${loc}</span>
+  ${friend.note ? `<span class="friend-note">${escapeHtml(friend.note)}</span>` : ''}
 </a></li>`;
 }
 
@@ -87,9 +89,10 @@ function renderFriends(friends, config) {
     ? `<ul class="friend-grid">${friends.map((friend, index) => renderFriend(friend, index, root)).join('\n')}</ul>`
     : '<p class="friends-empty">还没有友链。</p>';
   const self = [
-    ['name', config.title],
+    ['name', 'Silen1'],
     ['url', `${config.url.replace(/\/?$/, '/')}`],
-    ['description', config.description]
+    ['description', config.description],
+    ['avatar', `${config.url.replace(/\/?$/, '/')}images/avatar.png`]
   ];
   return `${list}
 <section class="friends-self">
@@ -142,3 +145,4 @@ hexo.extend.generator.register('wander', function generateWander(locals) {
   const sites = wanderSites(locals.data && locals.data.wander);
   return page(WANDER, 'wander', renderWander(sites));
 });
+

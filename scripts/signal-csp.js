@@ -43,10 +43,23 @@ function inlineHashes(html) {
   return [...hashes];
 }
 
+// Friends' avatars (source/_data/friends.yml) may be links to their own
+// sites: allow images from exactly those origins.
+function friendAvatarOrigins() {
+  const data = hexo.locals.get('data') || {};
+  const friends = Array.isArray(data.friends) ? data.friends : [];
+  const origins = new Set();
+  for (const friend of friends) {
+    try { if (/^https:\/\//.test(friend.avatar)) origins.add(new URL(friend.avatar).origin); } catch {}
+  }
+  return [...origins];
+}
+
 hexo.extend.filter.register('after_render:html', html => {
   if (!html.includes('<head>') || html.includes('http-equiv="Content-Security-Policy"')) return html;
   const policy = Object.entries(SOURCES).map(([directive, sources]) => {
-    const list = directive === 'script-src' ? [...sources, ...inlineHashes(html)] : sources;
+    const list = directive === 'script-src' ? [...sources, ...inlineHashes(html)]
+      : directive === 'img-src' ? [...sources, ...friendAvatarOrigins()] : sources;
     return `${directive} ${list.join(' ')}`;
   }).concat('upgrade-insecure-requests').join('; ');
 
