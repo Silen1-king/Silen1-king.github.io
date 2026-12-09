@@ -17,8 +17,8 @@
 const FRIENDS = {
   path: 'friends/index.html',
   title: '友链',
-  subtitle: 'friends · other signals',
-  description: '朋友们的博客。想互换友链，看页面最下面。'
+  subtitle: 'friends & mentors',
+  description: '这里是各位师傅和朋友的博客。感谢各位一路的分享与指点，每一站都值得细读。'
 };
 
 const WANDER = {
@@ -66,41 +66,60 @@ function friendList(data) {
   });
 }
 
-function renderFriend(friend, index, root) {
-  const loc = `0x${(index + 1).toString(16).toUpperCase().padStart(2, '0')}`;
+function renderFriend(friend, root) {
   const avatar = friend.avatar
-    ? `<img class="friend-avatar" src="${escapeHtml(friend.avatar.startsWith('/') ? root + friend.avatar.replace(/^\//, '') : friend.avatar)}" alt="" loading="lazy" width="52" height="52" referrerpolicy="no-referrer">`
+    ? `<img class="friend-avatar" src="${escapeHtml(friend.avatar.startsWith('/') ? root + friend.avatar.replace(/^\//, '') : friend.avatar)}" alt="" loading="lazy" width="72" height="72" referrerpolicy="no-referrer">`
     : `<span class="friend-avatar friend-avatar-letter" aria-hidden="true">${escapeHtml(Array.from(friend.name)[0].toUpperCase())}</span>`;
   return `<li><a class="friend-card" href="${escapeHtml(friend.url)}" target="_blank" rel="noopener friend">
-  ${avatar}
-  <span class="friend-body">
-    <span class="friend-name">${escapeHtml(friend.name)}</span>
-    <span class="friend-host">${escapeHtml(friend.host)}</span>
-    ${friend.description ? `<span class="friend-description">${escapeHtml(friend.description)}</span>` : ''}
-  </span>
-  <span class="friend-loc" aria-hidden="true">${loc}</span>
-  ${friend.note ? `<span class="friend-note">${escapeHtml(friend.note)}</span>` : ''}
+  <span class="friend-portrait">${avatar}${friend.note ? `<span class="friend-note">${escapeHtml(friend.note)}</span>` : ''}</span>
+  <span class="friend-name">${escapeHtml(friend.name)}</span>
+  ${friend.description ? `<span class="friend-description">${escapeHtml(friend.description)}</span>` : ''}
+  <span class="friend-host">${escapeHtml(friend.host)}<span class="friend-arrow" aria-hidden="true">↗</span></span>
 </a></li>`;
 }
 
 function renderFriends(friends, config) {
   const root = config.root || '/';
+  const site = config.url.replace(/\/?$/, '/');
   const list = friends.length
-    ? `<ul class="friend-grid">${friends.map((friend, index) => renderFriend(friend, index, root)).join('\n')}</ul>`
-    : '<p class="friends-empty">还没有友链。</p>';
+    ? `<ul class="friend-grid">${friends.map(friend => renderFriend(friend, root)).join('\n')}</ul>`
+    : '<p class="friends-empty">这里暂时还空着，期待第一位朋友。</p>';
+  // The common swap format, so friends can paste it as is.
   const self = [
-    ['name', 'Silen1'],
-    ['url', `${config.url.replace(/\/?$/, '/')}`],
-    ['description', config.description],
-    ['avatar', `${config.url.replace(/\/?$/, '/')}images/avatar.png`]
-  ];
+    `title: Silen1`,
+    `description: ${config.description}`,
+    `website: ${site}`,
+    `image: ${site}images/avatar.png`
+  ].join('\n');
   return `${list}
 <section class="friends-self">
-  <h2>交换友链<small>swap signals</small></h2>
-  <p>想互换友链的话，把下面这几行加到你的友链里，再把你的博客告诉我。</p>
-  <dl class="friends-self-card">
-${self.map(([key, value]) => `    <dt>${key}</dt><dd>${escapeHtml(value)}</dd>`).join('\n')}
-  </dl>
+  <h2>交换友链<small>an open invitation</small></h2>
+  <p>如果您也愿意与本站交换友链，非常欢迎。请在页面下方的评论区留下您的博客信息，我会尽快加上。本站的信息如下，供您参考：</p>
+  <pre><code class="language-yaml">${escapeHtml(self)}</code></pre>
+  <p class="friends-thanks">谢谢每一位愿意相连的人。</p>
+</section>
+<section class="post-community friends-community" aria-labelledby="friends-community-title">
+  <div class="post-community-heading">
+    <h2 id="friends-community-title">留言<small>leave a note</small></h2>
+  </div>
+  <p class="post-community-intro">欢迎在这里留下您的博客信息，也欢迎随意聊几句。评论由 GitHub Discussions 提供，需要登录 GitHub 账号。</p>
+  <script src="https://giscus.app/client.js"
+          data-repo="Silen1-king/Silen1-king.github.io"
+          data-repo-id="R_kgDOSXxVIg"
+          data-category="General"
+          data-category-id="DIC_kwDOSXxVIs4DCILS"
+          data-mapping="specific"
+          data-term="friends/"
+          data-strict="1"
+          data-reactions-enabled="1"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="transparent_dark"
+          data-lang="zh-CN"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async>
+  </script>
 </section>`;
 }
 
