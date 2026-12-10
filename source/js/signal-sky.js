@@ -4,12 +4,13 @@
      星罗 /tags/        scattered stars; now and then a thread joins two
      星宿 /categories/  a star chart turning: 28 mansions, the Dipper
      星槎 /wander/      a raft riding a quiet wave of starlight
+     友链 /friends/     the Pleiades: a few sisters, shining together
    Only white, --cyan and --violet. Paused off screen and in hidden tabs;
    with reduced motion each scene draws one still frame. */
 (function () {
   'use strict';
 
-  const SCENES = { '/archives/': river, '/tags/': threads, '/categories/': chart, '/wander/': raft };
+  const SCENES = { '/archives/': river, '/tags/': threads, '/categories/': chart, '/wander/': raft, '/friends/': sisters };
   const root = (window.CONFIG && CONFIG.root) || '/';
   const rel = '/' + location.pathname.slice(root.length).replace(/index\.html$/, '');
   const scene = SCENES[rel];
@@ -263,6 +264,42 @@
     ctx.fillStyle = rgba(CYAN, 1); ctx.beginPath(); ctx.arc(-11, -13, 1.6, 0, 7); ctx.fill();
     ctx.strokeStyle = rgba(WHITE, .5); ctx.beginPath(); ctx.moveTo(-11, -8); ctx.lineTo(-11, -11.5); ctx.stroke();
     ctx.restore();
+  };
+
+  /* ───── 友链: the Pleiades, a small group shining together ───── */
+  function sisters() {}
+  // The brightest few, roughly as they sit in the sky (x, y in radii; brightness).
+  const PLEIADES = [[0, 0, 1], [-.9, .05, .8], [-.93, -.14, .5], [.12, .36, .75], [.62, .18, .8],
+    [.5, -.32, .75], [.8, -.55, .6], [.86, -.14, .45], [.96, -.7, .4]];
+  sisters.init = () => {
+    const field = [];
+    for (let i = 0; i < 70; i++) field.push({ x: rand(), y: rand(), r: .4 + rand() * .7, k: rand() * 9 });
+    const faint = [];
+    for (let i = 0; i < 26; i++) faint.push({ x: gauss() * 1.1, y: gauss() * .8, r: .4 + rand() * .5, k: rand() * 9 });
+    return { field, faint };
+  };
+  sisters.draw = (t) => {
+    const R = Math.min(h * .3, w * .17);
+    const cx = w * .64, cy = h * .48;
+    for (const s of state.field) {
+      const tw = .6 + .4 * Math.sin(t * .8 + s.k);
+      ctx.fillStyle = rgba(WHITE, .12 + .25 * tw);
+      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, 7); ctx.fill();
+    }
+    for (const s of state.faint) {
+      const tw = .6 + .4 * Math.sin(t * .9 + s.k);
+      ctx.fillStyle = rgba(WHITE, .2 + .3 * tw);
+      ctx.beginPath(); ctx.arc(cx + s.x * R, cy + s.y * R, s.r, 0, 7); ctx.fill();
+    }
+    PLEIADES.forEach(([x, y, b], i) => {
+      const px = cx + x * R, py = cy + y * R;
+      const tw = .8 + .2 * Math.sin(t * .7 + i * 1.7);
+      const g = ctx.createRadialGradient(px, py, 0, px, py, 4 + 6 * b);
+      g.addColorStop(0, rgba(mix(CYAN, VIOLET, i / PLEIADES.length), .3 * b * tw)); g.addColorStop(1, rgba(CYAN, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 4 + 6 * b, 0, 7); ctx.fill();
+      ctx.fillStyle = rgba(WHITE, (.55 + .4 * b) * tw);
+      ctx.beginPath(); ctx.arc(px, py, .8 + 1.1 * b, 0, 7); ctx.fill();
+    });
   };
 
   let visible = true, raf = 0;

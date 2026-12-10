@@ -771,39 +771,6 @@
   }
 
   /* ───── Friends (scripts/signal-links.js) ───── */
-  /* A sky behind the page head (source/images/friends/sky.webp), fading
-     into the page so the title stays on plain night. */
-  .main-inner:has(.friends-self) .post-block {
-    position: relative;
-    isolation: isolate;
-  }
-
-  .main-inner:has(.friends-self) .post-block::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: -140px;
-    left: 50%;
-    width: 100vw;
-    height: 560px;
-    transform: translateX(-50%);
-    background: url("/images/friends/sky.webp") 72% 50% / cover no-repeat;
-    -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent), linear-gradient(to right, transparent 15%, #000 55%);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(to bottom, #000 55%, transparent), linear-gradient(to right, transparent 15%, #000 55%);
-    mask-composite: intersect;
-    pointer-events: none;
-  }
-
-  @media (max-width: 767px) {
-    .main-inner:has(.friends-self) .post-block::before {
-      top: -110px;
-      height: 420px;
-      background-position: 78% 50%;
-      opacity: .75;
-    }
-  }
-
   .post-body .friend-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
