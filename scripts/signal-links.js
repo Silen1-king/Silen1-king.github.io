@@ -53,6 +53,15 @@ function site(entry, label) {
   };
 }
 
+// Small drawings in a card's corners, chosen per friend with `motif` in
+// friends.yml. Line art in currentColor, kept faint by the stylesheet.
+const MOTIFS = {
+  // 音游: falling notes in lanes, a hit circle, a note, a judgment
+  rhythm: '<svg class="friend-motif friend-motif-lanes" viewBox="0 0 90 120" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M10 0v108M34 0v108M58 0v108M82 0v108" stroke-width=".6" opacity=".55"/><path d="M4 96h84" stroke-width="1.4"/><rect x="38" y="20" width="16" height="6" rx="3" stroke-width="1"/><rect x="62" y="8" width="16" height="58" rx="3" stroke-width="1"/><path d="M62 18h16" stroke-width="1"/><rect x="14" y="58" width="16" height="6" rx="3" stroke-width="1"/></g></svg><svg class="friend-motif friend-motif-corner" viewBox="0 0 120 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="90" cy="112" r="13" stroke-width="1.3"/><circle cx="90" cy="112" r="21" stroke-width=".7" opacity=".6"/><path d="M87.5 106.5l3.5-2.5v15" stroke-width="1.3"/><path d="M44 134v-22l13-3.5v22" stroke-width="1.1"/><circle cx="40.5" cy="134" r="3.8" fill="currentColor" stroke="none"/><circle cx="53.5" cy="130.5" r="3.8" fill="currentColor" stroke="none"/><path d="M44 115.5l13-3.5" stroke-width="2.6"/></g><text x="112" y="146" text-anchor="end" fill="currentColor" font-family="ui-monospace,monospace" font-size="8" letter-spacing="2">PERFECT</text></svg>',
+  // 蒲公英: a seed head, a few seeds already drifting away
+  dandelion: '<svg class="friend-motif friend-motif-corner" viewBox="0 0 120 150" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width=".7" stroke-linecap="round"><path d="M86 150C88 140 84 130 88 118" stroke-width="1"/><g transform="translate(88 112)"><path d="M0 0L0.0 -24.0M0.0 -24.0l-2.0 -4.1M0.0 -24.0l0.0 -4.5M0.0 -24.0l2.0 -4.1M0 0L6.2 -23.2M6.2 -23.2l-0.8 -4.4M6.2 -23.2l1.2 -4.3M6.2 -23.2l2.9 -3.4M0 0L12.0 -20.8M12.0 -20.8l0.3 -4.5M12.0 -20.8l2.2 -3.9M12.0 -20.8l3.7 -2.5M0 0L17.0 -17.0M17.0 -17.0l1.5 -4.2M17.0 -17.0l3.2 -3.2M17.0 -17.0l4.2 -1.5M0 0L20.8 -12.0M20.8 -12.0l2.5 -3.7M20.8 -12.0l3.9 -2.2M20.8 -12.0l4.5 -0.3M0 0L23.2 -6.2M23.2 -6.2l3.4 -2.9M23.2 -6.2l4.3 -1.2M23.2 -6.2l4.4 0.8M0 0L24.0 0.0M24.0 0.0l4.1 -2.0M24.0 0.0l4.5 0.0M24.0 0.0l4.1 2.0M0 0L23.2 6.2M23.2 6.2l4.4 -0.8M23.2 6.2l4.3 1.2M23.2 6.2l3.4 2.9M0 0L20.8 12.0M20.8 12.0l4.5 0.3M20.8 12.0l3.9 2.2M20.8 12.0l2.5 3.7M0 0L17.0 17.0M17.0 17.0l4.2 1.5M17.0 17.0l3.2 3.2M17.0 17.0l1.5 4.2M0 0L12.0 20.8M12.0 20.8l3.7 2.5M12.0 20.8l2.2 3.9M12.0 20.8l0.3 4.5M0 0L6.2 23.2M6.2 23.2l2.9 3.4M6.2 23.2l1.2 4.3M6.2 23.2l-0.8 4.4M0 0L0.0 24.0M0.0 24.0l2.0 4.1M0.0 24.0l0.0 4.5M0.0 24.0l-2.0 4.1M0 0L-6.2 23.2M-6.2 23.2l0.8 4.4M-6.2 23.2l-1.2 4.3M-6.2 23.2l-2.9 3.4M0 0L-12.0 20.8M-12.0 20.8l-0.3 4.5M-12.0 20.8l-2.3 3.9M-12.0 20.8l-3.7 2.5M0 0L-17.0 17.0M-17.0 17.0l-1.5 4.2M-17.0 17.0l-3.2 3.2M-17.0 17.0l-4.2 1.5M0 0L-20.8 12.0M-20.8 12.0l-2.5 3.7M-20.8 12.0l-3.9 2.3M-20.8 12.0l-4.5 0.3M0 0L-23.2 6.2M-23.2 6.2l-3.4 2.9M-23.2 6.2l-4.3 1.2M-23.2 6.2l-4.4 -0.8M0 0L-24.0 0.0M-24.0 0.0l-4.1 2.0M-24.0 0.0l-4.5 0.0M-24.0 0.0l-4.1 -2.0M0 0L-23.2 -6.2M-23.2 -6.2l-4.4 0.8M-23.2 -6.2l-4.3 -1.2M-23.2 -6.2l-3.4 -2.9M0 0L-20.8 -12.0M-20.8 -12.0l-4.5 -0.3M-20.8 -12.0l-3.9 -2.3M-20.8 -12.0l-2.5 -3.7M0 0L-17.0 -17.0M-17.0 -17.0l-4.2 -1.5M-17.0 -17.0l-3.2 -3.2M-17.0 -17.0l-1.5 -4.2M0 0L-12.0 -20.8M-12.0 -20.8l-3.7 -2.5M-12.0 -20.8l-2.3 -3.9M-12.0 -20.8l-0.3 -4.5M0 0L-6.2 -23.2M-6.2 -23.2l-2.9 -3.4M-6.2 -23.2l-1.2 -4.3M-6.2 -23.2l0.8 -4.4"/><circle r="2.6" fill="currentColor" stroke="none"/></g></g><g fill="currentColor" stroke="currentColor" stroke-width=".6" stroke-linecap="round"><g transform="translate(108 72) rotate(-25) scale(0.8)"><path d="M0 0v10M0 0l-4-4M0 0l0-5M0 0l4-4M0 0l-2.5-5M0 0l2.5-5"/><circle cx="0" cy="11" r="1.1"/></g><g transform="translate(96 56) rotate(-40) scale(0.65)"><path d="M0 0v10M0 0l-4-4M0 0l0-5M0 0l4-4M0 0l-2.5-5M0 0l2.5-5"/><circle cx="0" cy="11" r="1.1"/></g><g transform="translate(114 42) rotate(-15) scale(0.55)"><path d="M0 0v10M0 0l-4-4M0 0l0-5M0 0l4-4M0 0l-2.5-5M0 0l2.5-5"/><circle cx="0" cy="11" r="1.1"/></g></g></svg>'
+};
+
 function friendList(data) {
   const list = Array.isArray(data) ? data : [];
   return list.map((friend, index) => {
@@ -62,7 +71,11 @@ function friendList(data) {
       throw new Error(`friends.yml「${name}」的 avatar 要放在站内（/images/friends/xxx.png）或是 https 链接`);
     }
     const note = String(friend.note || '').trim();
-    return { name, url, host, description, avatar, note };
+    const motif = String(friend.motif || '').trim();
+    if (motif && !MOTIFS[motif]) {
+      throw new Error(`friends.yml「${name}」的 motif 只能是：${Object.keys(MOTIFS).join(' / ')}`);
+    }
+    return { name, url, host, description, avatar, note, motif };
   });
 }
 
@@ -70,7 +83,8 @@ function renderFriend(friend, root) {
   const avatar = friend.avatar
     ? `<img class="friend-avatar" src="${escapeHtml(friend.avatar.startsWith('/') ? root + friend.avatar.replace(/^\//, '') : friend.avatar)}" alt="" loading="lazy" width="72" height="72" referrerpolicy="no-referrer">`
     : `<span class="friend-avatar friend-avatar-letter" aria-hidden="true">${escapeHtml(Array.from(friend.name)[0].toUpperCase())}</span>`;
-  return `<li><a class="friend-card" href="${escapeHtml(friend.url)}" target="_blank" rel="noopener friend">
+  return `<li><a class="friend-card${friend.motif ? ` has-motif motif-${friend.motif}` : ''}" href="${escapeHtml(friend.url)}" target="_blank" rel="noopener friend">
+  ${friend.motif ? MOTIFS[friend.motif] : ''}
   <span class="friend-portrait">${avatar}${friend.note ? `<span class="friend-note">${escapeHtml(friend.note)}</span>` : ''}</span>
   <span class="friend-name">${escapeHtml(friend.name)}</span>
   ${friend.description ? `<span class="friend-description">${escapeHtml(friend.description)}</span>` : ''}

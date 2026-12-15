@@ -810,6 +810,54 @@
     transform: translateY(-3px);
   }
 
+  /* A friend's motif (friends.yml `motif`): faint line art in the corners,
+     behind the card's text; a little brighter on hover. */
+  .post-body .friend-card.has-motif {
+    overflow: hidden;
+  }
+
+  .friend-card.has-motif > :not(.friend-motif) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .friend-motif {
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    color: var(--cyan);
+    opacity: .22;
+    transition: opacity .25s;
+  }
+
+  .friend-motif-corner {
+    right: 6px;
+    bottom: 4px;
+    width: 104px;
+    height: 130px;
+  }
+
+  .friend-motif-lanes {
+    left: 14px;
+    top: 0;
+    width: 64px;
+    height: 86px;
+  }
+
+  .motif-rhythm .friend-motif-corner {
+    color: var(--violet);
+  }
+
+  .motif-dandelion .friend-motif {
+    color: #fff;
+    opacity: .2;
+  }
+
+  .friend-card:hover .friend-motif,
+  .friend-card:focus-visible .friend-motif {
+    opacity: .4;
+  }
+
   .friend-portrait {
     position: relative;
     display: block;
@@ -819,12 +867,13 @@
     background: conic-gradient(from 210deg, var(--cyan), var(--violet), var(--cyan));
   }
 
-  .post-body .friend-portrait .friend-avatar {
+  .post-body .friend-card .friend-portrait .friend-avatar {
     display: grid;
     place-items: center;
     width: 72px;
     height: 72px;
-    margin: 0;
+    /* NexT sets margin-bottom: 10px !important on .post-body img on phones */
+    margin: 0 !important;
     padding: 0;
     border: 3px solid var(--ink);
     border-radius: 50%;

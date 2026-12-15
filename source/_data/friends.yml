@@ -6,8 +6,16 @@
 #   avatar: 头像（可选）：对方给的 https 链接，或放在 source/images/friends/ 的站内图片；
 #           没有头像就显示名字首字母
 #   note: 鼠标放到卡片上时显示的小标签（可选），比如「师傅」
+#   motif: 卡片角落的小图案（可选）：rhythm（音游）/ dandelion（蒲公英）
 - name: Nan0in
   url: https://nan0in27.cn/
   description: Love the weired world even зато.Pwn all and escape.
   avatar: https://nan0in27.cn/avatar.png
   note: 师傅
+  motif: rhythm
+- name: GGapa's website
+  url: https://ggapa.net/
+  description: 自能生羽翼 何必仰云梯
+  avatar: https://GGapa.net/wp-content/uploads/2023/08/Untitled.png
+  note: 朋友
+  motif: dandelion
