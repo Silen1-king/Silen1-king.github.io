@@ -28,8 +28,15 @@ menu_settings:
   badges: false
 
 theme_color:
-  light: "#05060b"
-  dark: "#05060b"
+  light: "#07090e"
+  dark: "#07090e"
+
+# Site icons: S1 on the deep-space background (node tools/favicons.js).
+favicon:
+  small: /images/favicon-16.png?v=2
+  medium: /images/favicon-32.png?v=2
+  apple_touch_icon: /images/apple-touch-icon.png?v=2
+  safari_pinned_tab: false
 
 toc:
   wrap: true

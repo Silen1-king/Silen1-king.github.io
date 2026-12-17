@@ -179,6 +179,9 @@
   横向放不下时右边缘渐隐。写法见 [文章渲染增强](article-rendering.md)。
 - **图标**：只用 `source/css/icons.css` 里的内联 SVG 图标，不加载 Font Awesome。
   需要新图标时在那里加一行。
+- **网站图标**：S1（Big Shoulders Display），S 星光白、1 香槟金，深空底色圆角方块；
+  180/512 尺寸下面多一条带 ✦ 的星标细线。`node tools/favicons.js` 生成，路径在
+  `_config.next.yml` 的 `favicon`（改图后把 `?v=` 加一）。
 - **分享卡片**：`source/images/og-card.png`（1200×630）全站默认使用；每篇文章
   另有一张（`source/images/og/`，`node tools/og-cards.js` 生成）：星空上的标题、
   星标细线，右边一颗地球从线后升起（`tools/og-sky.js`，和首页同一份海岸线、同样倾斜）。
