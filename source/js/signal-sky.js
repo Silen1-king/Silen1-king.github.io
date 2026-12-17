@@ -27,7 +27,7 @@
   const ctx = canvas.getContext('2d');
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const CYAN = [124, 236, 255], VIOLET = [168, 139, 255], WHITE = [255, 255, 255];
+  const CYAN = [148, 163, 184], VIOLET = [214, 199, 169], WHITE = [255, 255, 255];
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
 

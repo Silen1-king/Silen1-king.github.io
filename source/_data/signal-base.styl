@@ -33,16 +33,22 @@
   }
 
   :root {
-    --void: #05060b;
-    --ink: #0c0f19;
-    --ink-2: #121626;
-    --line: rgba(150, 170, 255, .13);
-    --line-2: rgba(150, 170, 255, .26);
-    --fg: #e7eaf4;
-    --text: #cfd4e3;
-    --mute: #7f88a3;
-    --cyan: #7cecff;
-    --violet: #a88bff;
+    /* 深空星图: midnight blue-black, starlight white, and two accents taken
+       from the moon: moonlight silver for links and focus, a pale champagne
+       gold for the few marks that should catch the eye. */
+    --void: #07090e;
+    --ink: #0c1018;
+    --ink-2: #121722;
+    --line: rgba(236, 239, 244, .09);
+    --line-2: rgba(236, 239, 244, .18);
+    --fg: #eceff4;
+    --text: #cdd2db;
+    --mute: #7d8696;
+    --silver: #94a3b8;
+    --gold: #d6c7a9;
+    /* Old names, kept so every rule that used them follows the new palette. */
+    --cyan: var(--silver);
+    --violet: var(--gold);
     --heat: #ffb067;
     --green: #7dffb2;
     --rose: #ff7e9d;
@@ -62,9 +68,11 @@
     --ease: cubic-bezier(.2, .7, .2, 1);
     --t-fast: .2s;
     --t-slow: .6s;
-    /* The signal line: the hero's wave, the rule under a title, the reading
-       progress and the footer's edge are all this one stroke. */
-    --signal-line: linear-gradient(90deg, rgba(124, 236, 255, 0), var(--cyan) 22%, var(--violet) 78%, rgba(168, 139, 255, 0));
+    /* The star rule: one hairline of starlight. Under a title it carries a
+       small four-point star in the middle (.signal-star-rule below). */
+    --signal-line: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .1) 6%, rgba(255, 255, 255, .1) 94%, rgba(255, 255, 255, 0));
+    --star-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-6 -6 12 12'%3E%3Cpath d='M0-5.5Q1.4-1.4 5.5 0Q1.4 1.4 0 5.5Q-1.4 1.4-5.5 0Q-1.4-1.4 0-5.5Z' fill='%23d6c7a9' fill-opacity='.75'/%3E%3C/svg%3E") center / 11px 11px no-repeat;
+    --star-rule: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .1) 6%, rgba(255, 255, 255, .1) calc(50% - 16px), transparent calc(50% - 16px), transparent calc(50% + 16px), rgba(255, 255, 255, .1) calc(50% + 16px), rgba(255, 255, 255, .1) 94%, rgba(255, 255, 255, 0));
 
     /* NexT's own palette, pointed at the SIGNAL tokens. */
     --body-bg-color: var(--void);
@@ -76,22 +84,22 @@
     --link-hover-color: #fff;
     --brand-color: var(--fg);
     --brand-hover-color: #fff;
-    --menu-item-bg-color: rgba(124, 236, 255, .06);
+    --menu-item-bg-color: rgba(148, 163, 184, .06);
     --theme-color: var(--cyan);
     --selection-bg: var(--violet);
     --selection-color: var(--void);
-    --table-row-odd-bg-color: rgba(150, 170, 255, .035);
-    --table-row-hover-bg-color: rgba(124, 236, 255, .06);
+    --table-row-odd-bg-color: rgba(148, 163, 184, .035);
+    --table-row-hover-bg-color: rgba(148, 163, 184, .06);
     --btn-default-bg: transparent;
     --btn-default-color: var(--fg);
     --btn-default-border-color: var(--line-2);
-    --btn-default-hover-bg: rgba(124, 236, 255, .06);
+    --btn-default-hover-bg: rgba(148, 163, 184, .06);
     --btn-default-hover-color: #fff;
     --btn-default-hover-border-color: var(--cyan);
-    --highlight-background: #080a12;
-    --highlight-foreground: #cfd4e3;
-    --highlight-gutter-background: #080a12;
-    --highlight-gutter-foreground: #3c4460;
+    --highlight-background: #0a0d14;
+    --highlight-foreground: #cdd2db;
+    --highlight-gutter-background: #0a0d14;
+    --highlight-gutter-foreground: #3d4555;
     color-scheme: dark;
   }
 
@@ -135,11 +143,11 @@
 
   ::-webkit-scrollbar-thumb {
     border-radius: 4px;
-    background: var(--scrollbar-lit, rgba(150, 170, 255, .22));
+    background: var(--scrollbar-lit, rgba(148, 163, 184, .22));
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-lit, rgba(150, 170, 255, .36));
+    background: var(--scrollbar-lit, rgba(148, 163, 184, .36));
   }
 
   /* signal-cursor.js hides the cursor on the page scrollbar and sets
@@ -223,12 +231,23 @@
      of a post it sits where the signal line comes to rest
      (signal-article.styl). 404 and 暗室 tint it their own colour
      (signal-pages.styl). */
+  /* The still star chart (source/js/signal-starfield.js), over the lift. */
+  .signal-starfield {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: -3;
+    display: block;
+    width: 100%;
+    pointer-events: none;
+  }
+
   body::before {
     content: "";
     position: fixed;
     inset: 0;
     z-index: -3;
-    background: radial-gradient(120% 70% at 78% -12%, #0e1224 0%, rgba(9, 11, 21, .6) 45%, rgba(5, 6, 11, 0) 75%);
+    background: radial-gradient(120% 70% at 78% -12%, #0d1220 0%, rgba(10, 13, 22, .6) 45%, rgba(7, 9, 14, 0) 75%);
     pointer-events: none;
   }
 
@@ -260,7 +279,7 @@
 
   :root:has(#signal-hero):not(.signal-past-hero):not(.blog-intro-pending) .signal-moon {
     opacity: .62;
-    filter: saturate(.7) contrast(.86) brightness(.86) drop-shadow(0 0 18px rgba(124, 236, 255, .16));
+    filter: saturate(.7) contrast(.86) brightness(.86) drop-shadow(0 0 18px rgba(148, 163, 184, .16));
   }
 
   @media (max-width: 767px) {
@@ -314,7 +333,7 @@
     margin: 0;
     padding: var(--header-top) var(--gutr) 0 var(--gut);
     border-bottom: 1px solid transparent;
-    background: linear-gradient(to bottom, rgba(5, 6, 11, .85), rgba(5, 6, 11, 0));
+    background: linear-gradient(to bottom, rgba(7, 9, 14, .85), rgba(7, 9, 14, 0));
     font: 12px var(--f-mono);
     letter-spacing: .08em;
     transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), left var(--t-fast) var(--ease);
@@ -323,7 +342,7 @@
   header.header.is-scrolled,
   .site-nav-on header.header {
     border-bottom-color: var(--line);
-    background: rgba(5, 6, 11, .9);
+    background: rgba(7, 9, 14, .9);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
   }
@@ -365,11 +384,15 @@
     flex: none;
   }
 
+  /* Menu: each Chinese name carries a number and, on wide screens, what it
+     is in small mono (01 星河 POSTS), so a first-time reader can tell the
+     four skies apart. The English comes from the link's address. */
   .main-menu {
     display: flex;
-    gap: 18px;
+    gap: 22px;
     margin: 0 0 0 12px;
     padding: 0;
+    counter-reset: nav;
   }
 
   .main-menu .menu-item {
@@ -379,14 +402,43 @@
 
   .main-menu .menu-item a {
     position: relative;
-    display: block;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
     padding: 6px 2px;
     border: 0;
     background: none !important;
-    color: var(--mute);
+    color: rgba(236, 239, 244, .74);
     font: 13px var(--f-body);
     letter-spacing: .14em;
     transition: color var(--t-fast) var(--ease);
+  }
+
+  .main-menu .menu-item a::before {
+    counter-increment: nav;
+    content: counter(nav, decimal-leading-zero);
+    color: var(--gold);
+    font: 9.5px var(--f-mono);
+    letter-spacing: .04em;
+    opacity: .7;
+  }
+
+  .main-menu .menu-item a::after {
+    color: var(--mute);
+    font: 9.5px var(--f-mono);
+    letter-spacing: .12em;
+  }
+
+  .main-menu a[href$="/archives/"] { --nav-en: "POSTS"; }
+  .main-menu a[href$="/tags/"] { --nav-en: "TAGS"; }
+  .main-menu a[href$="/categories/"] { --nav-en: "TOPICS"; }
+  .main-menu a[href$="/wander/"] { --nav-en: "PROJECTS"; }
+  .main-menu a[href$="/friends/"] { --nav-en: "LINKS"; }
+
+  @media (min-width: 1100px) {
+    .main-menu .menu-item a::after {
+      content: "/ " var(--nav-en, "");
+    }
   }
 
   .main-menu .menu-item a:hover,
@@ -394,14 +446,13 @@
     color: var(--fg);
   }
 
+  .main-menu .menu-item a:hover::after,
   .main-menu .menu-item a[aria-current]::after {
-    content: "";
-    position: absolute;
-    right: 2px;
-    bottom: 0;
-    left: 2px;
-    height: 1px;
-    background: var(--cyan);
+    color: var(--silver);
+  }
+
+  .main-menu .menu-item a[aria-current] {
+    box-shadow: inset 0 -1px 0 var(--silver);
   }
 
   .site-nav-right {
@@ -483,11 +534,11 @@
 
   .signal-header-btn[aria-pressed="true"] {
     color: var(--cyan);
-    text-shadow: 0 0 8px rgba(124, 236, 255, .5);
+    text-shadow: 0 0 8px rgba(148, 163, 184, .5);
   }
 
   .signal-header-btn[aria-pressed="true"] svg {
-    filter: drop-shadow(0 0 4px rgba(124, 236, 255, .6));
+    filter: drop-shadow(0 0 4px rgba(148, 163, 184, .6));
   }
 
   @media (max-width: 767px) {
@@ -516,37 +567,85 @@
       display: none;
     }
 
-    .site-nav {
-      position: absolute;
-      top: 100%;
-      right: 0;
-      left: 0;
-      height: auto;
-      max-height: 0;
+    /* Phones: the menu opens as a frosted full-screen layer over the page
+       instead of pushing the wordmark down. The header must drop its own
+       blur while open, or the layer would be clipped to the header. */
+    .site-nav-on header.header,
+    .site-nav-on header.header.is-scrolled {
+      border-bottom-color: transparent;
+      background: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    html:has(body.site-nav-on) {
       overflow: hidden;
+    }
+
+    .site-nav {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      height: 100dvh;
+      max-height: none;
+      overflow-y: auto;
+      box-sizing: border-box;
+      padding: calc(var(--header-h) + var(--header-top) + 4vh) var(--gutr) 32px var(--gut);
       visibility: hidden;
-      border-bottom: 1px solid transparent;
-      background: rgba(5, 6, 11, .96);
-      transition: max-height var(--t-fast) var(--ease), visibility var(--t-fast) var(--ease);
+      opacity: 0;
+      background: rgba(7, 9, 14, .82);
+      -webkit-backdrop-filter: blur(18px) saturate(115%);
+      backdrop-filter: blur(18px) saturate(115%);
+      transition: opacity var(--t-fast) var(--ease), visibility var(--t-fast) var(--ease);
     }
 
     body.site-nav-on .site-nav {
-      height: auto;
-      max-height: 320px;
+      height: 100dvh;
+      max-height: none;
       visibility: visible;
-      border-bottom-color: var(--line);
+      opacity: 1;
     }
 
     .main-menu {
       flex-direction: column;
       gap: 0;
       margin: 0;
-      padding: 6px var(--gutr) 14px var(--gut);
+      padding: 0;
+      border-top: 1px solid var(--line);
     }
 
     .main-menu .menu-item a {
-      padding: 12px 0;
-      font-size: 15px;
+      display: grid;
+      grid-template-columns: 34px 1fr auto;
+      align-items: baseline;
+      padding: 20px 4px;
+      border-bottom: 1px solid var(--line);
+      color: var(--fg);
+      font: 500 21px var(--f-cn-display);
+      letter-spacing: .2em;
+      transform: translateY(6px);
+      transition: color var(--t-fast) var(--ease), transform var(--t-slow) var(--ease);
+    }
+
+    body.site-nav-on .main-menu .menu-item a {
+      transform: none;
+    }
+
+    .main-menu .menu-item a::before {
+      font-size: 11px;
+    }
+
+    .main-menu .menu-item a::after {
+      content: var(--nav-en, "");
+      font-size: 11px;
+    }
+
+    .main-menu .menu-item a[aria-current] {
+      box-shadow: none;
+    }
+
+    .main-menu .menu-item a[aria-current]::before {
+      opacity: 1;
     }
   }
 
@@ -699,8 +798,8 @@
   .reading-progress-bar {
     top: calc(var(--header-h) + var(--header-top));
     z-index: 51;
-    height: 2px;
-    background: linear-gradient(90deg, var(--cyan), var(--violet));
+    height: 1px;
+    background: linear-gradient(90deg, rgba(148, 163, 184, .5), rgba(214, 199, 169, .85));
   }
 
   .back-to-top,

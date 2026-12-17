@@ -168,12 +168,12 @@
     context.lineCap = 'square';
     context.lineJoin = 'miter';
     // A dark edge first, so the frame still reads on light screenshots.
-    context.strokeStyle = `rgba(5, 6, 11, ${0.7 * alpha})`;
+    context.strokeStyle = `rgba(7, 9, 14, ${0.7 * alpha})`;
     context.lineWidth = 3.5;
     context.stroke();
-    context.strokeStyle = `rgba(124, 236, 255, ${alpha})`;
+    context.strokeStyle = `rgba(148, 163, 184, ${alpha})`;
     context.lineWidth = 1.5;
-    context.shadowColor = `rgba(124, 236, 255, ${0.6 * alpha})`;
+    context.shadowColor = `rgba(148, 163, 184, ${0.6 * alpha})`;
     context.shadowBlur = 6;
     context.stroke();
     context.shadowBlur = 0;
@@ -196,7 +196,7 @@
       for (const [delay, reach] of [[0, 30], [0.18, 19]]) {
         const kk = clamp((k - delay) / (1 - delay), 0, 1);
         if (!kk) continue;
-        context.strokeStyle = `rgba(124, 236, 255, ${0.55 * Math.pow(1 - kk, 1.5)})`;
+        context.strokeStyle = `rgba(148, 163, 184, ${0.55 * Math.pow(1 - kk, 1.5)})`;
         context.lineWidth = 1.2;
         context.beginPath();
         context.arc(rings[i].x, rings[i].y, 4 + reach * (1 - Math.pow(1 - kk, 3)), 0, Math.PI * 2);
@@ -216,7 +216,7 @@
     for (let i = 1; i < points.length; i++) {
       const k = 1 - (now - points[i].t) / TRAIL_LIFE;
       if (k <= 0) continue;
-      context.strokeStyle = `rgba(${124 + 44 * (1 - k) | 0}, ${236 - 97 * (1 - k) | 0}, 255, ${0.55 * k * k})`;
+      context.strokeStyle = `rgba(${148 + 66 * (1 - k) | 0}, ${163 + 36 * (1 - k) | 0}, ${184 - 15 * (1 - k) | 0}, ${0.55 * k * k})`;
       context.lineWidth = 0.5 + 2.4 * k;
       context.beginPath();
       context.moveTo(points[i - 1].x, points[i - 1].y);
@@ -224,8 +224,8 @@
       context.stroke();
     }
     const glow = context.createRadialGradient(x, y, 0, x, y, 22);
-    glow.addColorStop(0, `rgba(124, 236, 255, ${0.34 * (1 - 0.6 * shape.caret)})`);
-    glow.addColorStop(1, 'rgba(124, 236, 255, 0)');
+    glow.addColorStop(0, `rgba(148, 163, 184, ${0.34 * (1 - 0.6 * shape.caret)})`);
+    glow.addColorStop(1, 'rgba(148, 163, 184, 0)');
     context.fillStyle = glow;
     context.fillRect(x - 22, y - 22, 44, 44);
     context.globalCompositeOperation = 'source-over';
@@ -237,11 +237,11 @@
     const w = lerp(size, 2, shape.caret);
     const h = lerp(size, shape.caretHeight, shape.caret);
     pill(x - w / 2 - 1.5, y - h / 2 - 1.5, w + 3, h + 3);
-    context.fillStyle = 'rgba(5, 6, 11, .75)';
+    context.fillStyle = 'rgba(7, 9, 14, .75)';
     context.fill();
     pill(x - w / 2, y - h / 2, w, h);
-    context.fillStyle = '#eafcff';
-    context.shadowColor = 'rgba(124, 236, 255, .95)';
+    context.fillStyle = '#f4f6fa';
+    context.shadowColor = 'rgba(148, 163, 184, .95)';
     context.shadowBlur = 10;
     context.fill();
     context.shadowBlur = 0;

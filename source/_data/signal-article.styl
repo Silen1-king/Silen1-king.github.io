@@ -78,9 +78,9 @@
   .posts-expand .post-header::after {
     content: "";
     display: block;
-    height: 1px;
-    margin-top: 36px;
-    background: var(--signal-line);
+    height: 11px;
+    margin-top: 31px;
+    background: var(--star-mark), var(--star-rule) center / 100% 1px no-repeat;
   }
 
   /* ───── Body ───── */
@@ -96,7 +96,7 @@
   }
 
   .post-body a {
-    border-bottom: 1px solid rgba(124, 236, 255, .3);
+    border-bottom: 1px solid rgba(148, 163, 184, .3);
     color: var(--cyan);
   }
 
@@ -137,7 +137,7 @@
   }
 
   .post-body h5 {
-    color: #bec5e4;
+    color: #c3cad6;
     font-size: 16px;
   }
 
@@ -215,7 +215,7 @@
     border: 1px solid var(--line);
     border-radius: 0;
     background: var(--ink-2);
-    color: #d6dbf0;
+    color: #dde1e8;
     font: .86em var(--f-mono);
     overflow-wrap: anywhere;
     -webkit-box-decoration-break: clone;
@@ -267,7 +267,7 @@
     margin: 24px 0;
     border: 1px solid var(--line-2);
     border-radius: 0;
-    background: #080a12;
+    background: #0a0d14;
     box-shadow: none;
   }
 
@@ -318,13 +318,13 @@
   .post-body .highlight pre,
   .post-body .highlight .gutter pre,
   .post-body .highlight .code pre {
-    background: #080a12;
+    background: #0a0d14;
     font: 13.5px/1.75 var(--f-mono);
     tab-size: 2;
   }
 
   .post-body .highlight .gutter pre {
-    color: #3c4460;
+    color: #3d4555;
   }
 
   /* Chinese in code: a fixed two-column cell, so boxes drawn with │ ─ line up
@@ -357,7 +357,7 @@
 
   .post-body .terminal td.output pre {
     padding-top: 4px;
-    color: #9aa3bf;
+    color: #9aa3b2;
   }
 
   .post-body figure.highlight .table-container.is-clipped {
@@ -369,12 +369,12 @@
      the mouse, and every other place in the post's code that holds it.
      Highlight styles take literal colours, not the tokens. */
   ::highlight(signal-same) {
-    background-color: rgba(124, 236, 255, .16);
-    color: #e7eaf4;
+    background-color: rgba(148, 163, 184, .16);
+    color: #eceff4;
   }
 
   ::highlight(signal-here) {
-    background-color: rgba(124, 236, 255, .34);
+    background-color: rgba(148, 163, 184, .34);
     color: #fff;
   }
 
@@ -476,7 +476,7 @@
     --alert-color: var(--cyan);
     margin: 24px 0;
     padding: 14px 18px;
-    border: 1px solid rgba(124, 236, 255, .4);
+    border: 1px solid rgba(148, 163, 184, .4);
     border-color: color-mix(in srgb, var(--alert-color) 45%, transparent);
     border-radius: 0;
     background: var(--ink);
@@ -606,8 +606,8 @@
     order: 4;
   }
 
-  /* The signal comes to rest (source/_data/post-body-end.njk): a wave that
-     settles into a flat line, and the moon at the end of it. This is the
+  /* The end of a post (source/_data/post-body-end.njk): a hairline of
+     starlight, and the moon at the end of it. This is the
      only place the moon shows outside the home page. Where the browser
      can, the line draws itself and the moon comes out as they scroll into
      view. */
@@ -627,7 +627,7 @@
   .signal-rest path {
     fill: none;
     stroke: url(#signal-rest-ink);
-    stroke-width: 1.2;
+    stroke-width: 1;
     stroke-dasharray: 1;
     vector-effect: non-scaling-stroke;
   }
@@ -642,7 +642,7 @@
     margin: 0;
     border: 0;
     border-radius: 0;
-    filter: drop-shadow(0 0 18px rgba(255, 214, 170, .22));
+    filter: drop-shadow(0 0 14px rgba(214, 199, 169, .16));
     pointer-events: none;
     user-select: none;
   }
@@ -711,7 +711,7 @@
   .signal-eof a:hover,
   .signal-eof a:focus-visible {
     color: var(--cyan);
-    text-shadow: 0 0 12px rgba(124, 236, 255, .45);
+    text-shadow: 0 0 12px rgba(148, 163, 184, .45);
   }
 
   .post-tags {
@@ -858,7 +858,7 @@
 
   .post-error-report:hover {
     border-color: var(--cyan) !important;
-    background: rgba(124, 236, 255, .06);
+    background: rgba(148, 163, 184, .06);
   }
 
   .giscus,
@@ -893,7 +893,7 @@
     display: grid;
     place-items: center;
     padding: 24px;
-    background: rgba(5, 6, 11, .94);
+    background: rgba(7, 9, 14, .94);
     opacity: 0;
     transition: opacity var(--t-fast) var(--ease);
   }

@@ -3,9 +3,9 @@
 
   // Graphic intro, no text: a point of light blooms into rotating rose curves
   // and a tick ring, then collapses into a single line like a CRT power-off.
-  // The line then settles where the home hero draws its signal wave, a pulse
-  // runs out from its centre and turns it into that wave, the curtain closes
-  // onto it, and the wordmark gathers out of the line (signal.js).
+  // The line then settles where the home hero draws its star rule, thins
+  // into that rule, the curtain closes onto it, and the wordmark gathers
+  // out of the line as a star cluster (signal.js).
   const root = document.documentElement;
   const intro = document.querySelector('[data-blog-intro]');
   if (!intro || !root.classList.contains('blog-intro-pending')) {
@@ -49,74 +49,74 @@
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    context.fillStyle = '#05060b';
+    context.fillStyle = '#07090e';
     context.fillRect(0, 0, width, height);
   }
 
-  // The hero's wave in signal.js (drawHero), at rAF time `now`, with the
-  // mouse still centred. Keep the two in step.
-  const heroWave = (x, now, base) => {
-    const T = now * 0.001;
-    const near = Math.exp(-Math.pow((x - width / 2) / 260, 2));
-    return base + Math.sin(x * 0.03 + T * 2.4) * (3 + near * 5) + Math.sin(x * 0.011 - T * 1.2) * 3;
-  };
+  // The line lands on the hero's star rule (signal.js drawStarRule): a still
+  // hairline at 10% white, a gap in the middle and a small champagne ✦.
+  function starGlyph(x, y, r, color) {
+    const w = r * 0.28;
+    context.beginPath();
+    context.moveTo(x, y - r);
+    context.quadraticCurveTo(x + w, y - w, x + r, y);
+    context.quadraticCurveTo(x + w, y + w, x, y + r);
+    context.quadraticCurveTo(x - w, y + w, x - r, y);
+    context.quadraticCurveTo(x - w, y - w, x, y - r);
+    context.fillStyle = color;
+    context.fill();
+  }
 
-  // Strokes a line y(x). `look` 0 is the intro's flat bright line, 1 is the
-  // hero's thin wave that fades out at both ends (cyan to violet).
+  // Strokes a line y(x). `look` 0 is the intro's bright starlight line,
+  // 1 is the hero's hairline that fades out at both ends.
   function strokeLine(y, look) {
+    const mid = width / 2;
+    const gap = 16 * look;
     const gradient = context.createLinearGradient(0, 0, width, 0);
     const edge = 0.9 * (1 - look);
-    gradient.addColorStop(0, `rgba(124, 236, 255, ${edge})`);
-    gradient.addColorStop(0.5, `rgba(124, 236, 255, ${0.9 - 0.2 * look})`);
-    gradient.addColorStop(1, `rgba(${124 + 44 * look | 0}, ${236 - 97 * look | 0}, 255, ${edge})`);
-    context.beginPath();
-    for (let x = 0; x <= width; x += 3) {
-      if (x) context.lineTo(x, y(x));
-      else context.moveTo(x, y(x));
-    }
+    const body = 0.9 - 0.8 * look;
+    gradient.addColorStop(0, `rgba(236, 239, 244, ${edge})`);
+    gradient.addColorStop(0.06, `rgba(236, 239, 244, ${body})`);
+    gradient.addColorStop(0.94, `rgba(236, 239, 244, ${body})`);
+    gradient.addColorStop(1, `rgba(236, 239, 244, ${edge})`);
     context.strokeStyle = gradient;
-    context.lineWidth = 2 - 0.9 * look;
-    context.stroke();
+    context.lineWidth = 2 - look;
+    [[0, mid - gap], [mid + gap, width]].forEach(([from, to]) => {
+      context.beginPath();
+      for (let x = from; x <= to; x += 3) {
+        if (x > from) context.lineTo(x, y(x));
+        else context.moveTo(x, y(x));
+      }
+      context.lineTo(to, y(to));
+      context.stroke();
+    });
+    if (look > 0) starGlyph(mid, y(mid), 5, `rgba(214, 199, 169, ${0.75 * look})`);
   }
 
   function drawWave(t, now) {
-    const target = height * waveAt();
+    const target = Math.round(height * waveAt()) + 0.5;
     const fall = ease(clamp((t - 2.95) / (LAND - 2.95)));
     const lineY = height / 2 + (target - height / 2) * fall;
-    context.fillStyle = 'rgba(5, 6, 11, 0.42)';
+    context.fillStyle = 'rgba(7, 9, 14, 0.42)';
     context.fillRect(0, 0, width, height);
 
-    // On landing a pulse runs out from the centre to both ends;
-    // behind it the line already carries the wave, ahead it is still flat.
+    // On landing a faint ripple runs out from the centre to both ends and
+    // the bright line thins into the star rule behind it.
     const since = Math.max(0, t - LAND);
     const reach = t < LAND ? 0 : ease(clamp(since / 0.55)) * (width / 2 + 120);
-    const soft = 90;
-    const behind = x => clamp((reach - Math.abs(x - width / 2)) / soft + 0.5);
     const look = ease(clamp(since / 0.6));
     strokeLine(x => {
       const d = Math.abs(x - width / 2) - reach;
-      const kick = Math.exp(-d * d / 700) * Math.sin(d * 0.12) * 10 * (1 - look * 0.6);
-      return lineY + (heroWave(x, now, target) - target) * behind(x) + (reach ? kick : 0);
+      const kick = Math.exp(-d * d / 700) * Math.sin(d * 0.12) * 6 * (1 - look);
+      return lineY + (reach ? kick : 0);
     }, look);
-    if (reach && reach < width / 2 + 60) {
-      const glint = 1 - look;
-      [-1, 1].forEach(side => {
-        const x = width / 2 + side * reach;
-        const g = context.createRadialGradient(x, lineY, 0, x, lineY, 26);
-        g.addColorStop(0, `rgba(231, 234, 244, ${0.95 * glint})`);
-        g.addColorStop(0.3, `rgba(124, 236, 255, ${0.45 * glint})`);
-        g.addColorStop(1, 'rgba(124, 236, 255, 0)');
-        context.fillStyle = g;
-        context.fillRect(x - 26, lineY - 26, 52, 52);
-      });
-    }
     intro.style.setProperty('--intro-line', `${lineY}px`);
   }
 
   function drawFrame(now) {
     if (closing) {
-      // Keep the wave moving while the curtain closes onto it, so the
-      // hand-off to the hero's wave underneath has no seam.
+      // Keep drawing while the curtain closes onto the rule, so the
+      // hand-off to the hero's rule underneath has no seam.
       if (wavePhase && context && intro.isConnected) {
         drawWave(Math.max(DURATION, (now - startedAt) / 1000), now);
         animationFrame = requestAnimationFrame(drawFrame);
@@ -126,7 +126,7 @@
     if (!context) return;
     const t = (now - startedAt) / 1000;
 
-    // After the power-off: the line glides down and turns into the hero's wave.
+    // After the power-off: the line glides down and becomes the hero's rule.
     if (t > 2.95) {
       wavePhase = true;
       drawWave(t, now);
@@ -139,7 +139,7 @@
     const grow = ease(clamp((t - 0.25) / 1.5));
     const flatten = ease(clamp((t - 2.4) / 0.55));
 
-    context.fillStyle = 'rgba(5, 6, 11, 0.22)';
+    context.fillStyle = 'rgba(7, 9, 14, 0.22)';
     context.fillRect(0, 0, width, height);
     context.save();
     context.translate(width / 2, height / 2);
@@ -147,9 +147,9 @@
 
     const core = clamp(t / 0.4) * (1 - grow * 0.6);
     const glow = context.createRadialGradient(0, 0, 0, 0, 0, radius * 0.25);
-    glow.addColorStop(0, `rgba(231, 234, 244, ${0.9 * core})`);
-    glow.addColorStop(0.25, `rgba(124, 236, 255, ${0.35 * core})`);
-    glow.addColorStop(1, 'rgba(124, 236, 255, 0)');
+    glow.addColorStop(0, `rgba(236, 239, 244, ${0.9 * core})`);
+    glow.addColorStop(0.25, `rgba(148, 163, 184, ${0.35 * core})`);
+    glow.addColorStop(1, 'rgba(148, 163, 184, 0)');
     context.fillStyle = glow;
     context.beginPath();
     context.arc(0, 0, radius * 0.25, 0, Math.PI * 2);
@@ -170,13 +170,13 @@
         if (i) context.lineTo(x, y);
         else context.moveTo(x, y);
       }
-      context.strokeStyle = `rgba(${124 + 44 * mix | 0}, ${236 - 97 * mix | 0}, 255, ${0.16 + 0.2 * grow})`;
+      context.strokeStyle = `rgba(${148 + 66 * mix | 0}, ${163 + 36 * mix | 0}, ${184 - 15 * mix | 0}, ${0.16 + 0.2 * grow})`;
       context.lineWidth = 0.8;
       context.stroke();
     });
 
     const ring = radius * 1.08 * grow;
-    context.strokeStyle = `rgba(150, 170, 255, ${0.35 * grow})`;
+    context.strokeStyle = `rgba(148, 163, 184, ${0.35 * grow})`;
     context.lineWidth = 1;
     context.beginPath();
     for (let i = 0; i < 144; i++) {
@@ -188,7 +188,7 @@
     context.stroke();
 
     const sweep = t * 1.6;
-    context.strokeStyle = `rgba(124, 236, 255, ${0.6 * grow})`;
+    context.strokeStyle = `rgba(148, 163, 184, ${0.6 * grow})`;
     context.beginPath();
     context.moveTo(0, 0);
     context.lineTo(Math.cos(sweep) * ring, Math.sin(sweep) * ring);
@@ -196,7 +196,7 @@
     context.restore();
 
     if (flatten > 0.6) {
-      context.fillStyle = `rgba(124, 236, 255, ${(flatten - 0.6) * 2.2})`;
+      context.fillStyle = `rgba(148, 163, 184, ${(flatten - 0.6) * 2.2})`;
       context.fillRect(0, height / 2 - 1, width, 2);
     }
 

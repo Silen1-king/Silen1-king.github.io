@@ -1,6 +1,6 @@
 /* global CONFIG */
 
-// SIGNAL interface: the hero's particle wordmark and wave, the moon at the
+// SIGNAL interface: the hero's star-cluster wordmark and star rule, the moon at the
 // end of a post, 星河 filters, and small header behaviour.
 // The mouse only nudges what is already there: a slight parallax and a
 // magnet on the hero. The cursor itself is drawn by signal-cursor.js. None
@@ -34,6 +34,36 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  // The hero's star rule. blog-intro.js draws the same rule (starRule) as
+  // its line lands; keep the two in step.
+  function drawStarRule(context, width, y) {
+    const mid = width / 2;
+    const gap = 16;
+    const line = context.createLinearGradient(0, 0, width, 0);
+    line.addColorStop(0, 'rgba(255, 255, 255, 0)');
+    line.addColorStop(0.06, 'rgba(255, 255, 255, .1)');
+    line.addColorStop(0.94, 'rgba(255, 255, 255, .1)');
+    line.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    context.fillStyle = line;
+    const row = Math.round(y);
+    context.fillRect(0, row, mid - gap, 1);
+    context.fillRect(mid + gap, row, width - mid - gap, 1);
+    starGlyph(context, mid, row + 0.5, 5, 'rgba(214, 199, 169, .75)');
+  }
+
+  // A small four-point star (✦) drawn as a path, so it is crisp and has no glow.
+  function starGlyph(context, x, y, r, color) {
+    const w = r * 0.28;
+    context.beginPath();
+    context.moveTo(x, y - r);
+    context.quadraticCurveTo(x + w, y - w, x + r, y);
+    context.quadraticCurveTo(x + w, y + w, x, y + r);
+    context.quadraticCurveTo(x - w, y + w, x - r, y);
+    context.quadraticCurveTo(x - w, y - w, x, y - r);
+    context.fillStyle = color;
+    context.fill();
   }
 
   function fitCanvas(canvas) {
@@ -188,7 +218,9 @@
             sx: width / 2 + Math.cos(angle) * radius,
             sy: height / 2 + Math.sin(angle) * radius,
             t: x / width,
-            size: Math.random() * 1.4 + 1.2,
+            // Star magnitudes: most grains faint, a few bright, all white.
+            size: Math.random() * 0.9 + 1,
+            mag: 0.22 + 0.78 * Math.pow(Math.random(), 1.8),
             phase: Math.random() * 6.28,
             depth: Math.random()
           });
@@ -219,21 +251,6 @@
       mouse.y += (mouse.ty - mouse.y) * 0.04;
       context.clearRect(0, 0, width, height);
 
-      const gridX = mouse.x * 14;
-      const gridY = mouse.y * 10;
-      context.strokeStyle = 'rgba(150, 170, 255, 0.05)';
-      context.lineWidth = 1;
-      context.beginPath();
-      for (let x = ((time * 0.01 + gridX) % 60 + 60) % 60; x < width; x += 60) {
-        context.moveTo(x, 0);
-        context.lineTo(x, height);
-      }
-      for (let y = ((gridY % 60) + 60) % 60; y < height; y += 60) {
-        context.moveTo(0, y);
-        context.lineTo(width, y);
-      }
-      context.stroke();
-
       const T = time * 0.001;
       const spread = reduceMotion ? 0 : scatter;
       const box = heroCanvas.getBoundingClientRect();
@@ -260,29 +277,15 @@
         p.x += p.vx;
         p.y += p.vy;
         const speed = Math.min(1, Math.hypot(p.vx, p.vy) / 6);
-        context.fillStyle = `rgba(${124 + 44 * p.t | 0}, ${236 - 97 * p.t | 0}, 255, ${(0.72 + speed * 0.28) * (1 - spread * 0.55)})`;
-        const size = p.size * (1 + spread * 0.6);
-        context.fillRect(p.x, p.y, size + speed * 3, size);
+        context.fillStyle = `rgba(236, 239, 244, ${Math.min(1, p.mag + speed * 0.3) * (1 - spread * 0.55)})`;
+        const size = p.size * (1 + spread * 0.4);
+        context.fillRect(p.x, p.y, size + speed * 2, size);
       }
 
-      // blog-intro.js heroWave() draws this same wave; keep the two in step.
-      const base = waveBase();
-      const waveX = (mouse.x * 0.5 + 0.5) * width;
-      context.beginPath();
-      for (let x = 0; x <= width; x += 4) {
-        const near = Math.exp(-Math.pow((x - waveX) / 260, 2));
-        const y = base + Math.sin(x * 0.03 + T * 2.4) * (3 + near * 5) + Math.sin(x * 0.011 - T * 1.2) * 3;
-        if (x) context.lineTo(x, y);
-        else context.moveTo(x, y);
-      }
-      const gradient = context.createLinearGradient(0, 0, width, 0);
-      gradient.addColorStop(0, 'rgba(124, 236, 255, 0)');
-      gradient.addColorStop(0.5, 'rgba(124, 236, 255, .7)');
-      gradient.addColorStop(1, 'rgba(168, 139, 255, 0)');
-      context.strokeStyle = gradient;
-      context.lineWidth = 1.1;
+      // The star rule: a still hairline with a four-point star in the middle.
+      // blog-intro.js lands its line on this same rule; keep the two in step.
       context.globalAlpha = 1 - spread;
-      context.stroke();
+      drawStarRule(context, width, waveBase());
       context.globalAlpha = 1;
     };
 
