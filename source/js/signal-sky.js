@@ -5,7 +5,8 @@
      星宿 /categories/  a star chart turning: 28 mansions, the Dipper
      星槎 /wander/      a raft riding a quiet wave of starlight
      友链 /friends/     the Pleiades: a few sisters, shining together
-   Only white, --cyan and --violet. Paused off screen and in hidden tabs;
+   Only white, --silver and --gold, and no glow halos: stars are points,
+   as in the starfield behind the page. Paused off screen and in hidden tabs;
    with reduced motion each scene draws one still frame. */
 (function () {
   'use strict';
@@ -27,7 +28,7 @@
   const ctx = canvas.getContext('2d');
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const CYAN = [148, 163, 184], VIOLET = [214, 199, 169], WHITE = [255, 255, 255];
+  const SILVER = [148, 163, 184], GOLD = [214, 199, 169], WHITE = [255, 255, 255];
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
 
@@ -77,9 +78,9 @@
       const u = i / 160, b = bulge(u), [x0, y0, nx0, ny0] = frameAt(u);
       const off = gauss() * .5 * bandW(u);
       const x = x0 + nx0 * off, y = y0 + ny0 * off, r = bandW(u) * (1 + rand() * .9);
-      const c = mix(mix(CYAN, VIOLET, u), WHITE, b * .35);
+      const c = mix(mix(SILVER, GOLD, u), WHITE, b * .35);
       const g = g2.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, rgba(c, (.012 + .03 * b) * (.5 + rand()))); g.addColorStop(1, rgba(c, 0));
+      g.addColorStop(0, rgba(c, (.006 + .015 * b) * (.5 + rand()))); g.addColorStop(1, rgba(c, 0));
       g2.fillStyle = g; g2.beginPath(); g2.arc(x, y, r, 0, 7); g2.fill();
     }
     g2.globalCompositeOperation = 'destination-out';
@@ -94,12 +95,12 @@
     const clouds = [];
     for (let i = 0; i < 14; i++) clouds.push([rand(), gauss() * .7]);
     const stars = [];
-    const n = Math.round(Math.min(1400, w * h / 65));
+    const n = Math.round(Math.min(900, w * h / 100));
     for (let i = 0; i < n; i++) {
       let u, v;
       if (rand() < .4) { const c = clouds[Math.floor(rand() * clouds.length)]; u = c[0] + gauss() * .035; v = c[1] + gauss() * .35; }
       else { u = rand(); v = gauss() * 1.1; }
-      stars.push({ u: (u + 1) % 1, v, r: rand() < .05 ? 1.2 + rand() * .9 : .35 + rand() * .65,
+      stars.push({ u: (u + 1) % 1, v, r: rand() < .04 ? 1 + rand() * .5 : .35 + rand() * .55,
         a: .3 + rand() * .7, k: rand() });
     }
     return { glow, stars };
@@ -113,8 +114,8 @@
       const inRift = Math.abs(s.v - riftV(u)) < .1 + .08 * b ? .3 : 1;
       const edge = Math.min(u / .1, (1 - u) / .1, 1);
       const tw = .75 + .25 * Math.sin(t * 1.5 + s.k * 40);
-      const a = s.a * edge * inRift * tw * (.45 + .7 * b) * Math.max(0, 1 - Math.abs(s.v) / 2.4);
-      ctx.fillStyle = rgba(s.r > 1.2 ? WHITE : mix(mix(CYAN, VIOLET, u), WHITE, b * .5), Math.min(1, a));
+      const a = .7 * s.a * edge * inRift * tw * (.45 + .6 * b) * Math.max(0, 1 - Math.abs(s.v) / 2.4);
+      ctx.fillStyle = rgba(s.r > 1 ? WHITE : mix(mix(SILVER, GOLD, u), WHITE, b * .5), Math.min(1, a));
       ctx.beginPath(); ctx.arc(x + nx * s.v * bw, y + ny * s.v * bw, s.r, 0, 7); ctx.fill();
     }
   };
@@ -150,7 +151,7 @@
       const grow = Math.min(1, age / 1.2);
       const fade = Math.max(0, 1 - Math.max(0, age - 3) / (life - 3));
       const A = stars[a], B = stars[b];
-      ctx.strokeStyle = rgba(CYAN, .35 * fade); ctx.lineWidth = 1;
+      ctx.strokeStyle = rgba(SILVER, .35 * fade); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(A.x, A.y);
       ctx.lineTo(A.x + (B.x - A.x) * grow, A.y + (B.y - A.y) * grow); ctx.stroke();
     }
@@ -182,7 +183,7 @@
     ctx.lineWidth = 1;
     // rings
     for (const [rr, a] of [[1, .32], [.72, .14], [.38, .1]]) {
-      ctx.strokeStyle = rgba(mix(CYAN, VIOLET, 1 - rr), a);
+      ctx.strokeStyle = rgba(mix(SILVER, GOLD, 1 - rr), a);
       ctx.beginPath(); ctx.arc(cx, cy, R * rr, 0, 7); ctx.stroke();
     }
     // the 28 mansions as ticks of unequal width on the outer ring
@@ -190,7 +191,7 @@
     state.mansions.forEach((m, i) => {
       const a = rot + acc / total * Math.PI * 2; acc += m;
       const long = i % 7 === 0;
-      ctx.strokeStyle = rgba(long ? CYAN : WHITE, long ? .55 : .28);
+      ctx.strokeStyle = rgba(long ? SILVER : WHITE, long ? .55 : .28);
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
       ctx.lineTo(cx + Math.cos(a) * R * (long ? .88 : .94), cy + Math.sin(a) * R * (long ? .88 : .94));
@@ -208,16 +209,13 @@
       const a = Math.atan2(y, x) + rot, d = Math.hypot(x, y) * R * .8;
       return [cx + Math.cos(a) * d, cy + Math.sin(a) * d];
     });
-    ctx.strokeStyle = rgba(CYAN, .4);
+    ctx.strokeStyle = rgba(SILVER, .4);
     ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.lineTo(pts[3][0], pts[3][1]); ctx.stroke();
     for (const [x, y] of pts) {
-      ctx.fillStyle = rgba(WHITE, .9); ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 7); ctx.fill();
-      const g = ctx.createRadialGradient(x, y, 0, x, y, 8);
-      g.addColorStop(0, rgba(CYAN, .35)); g.addColorStop(1, rgba(CYAN, 0));
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill();
+      ctx.fillStyle = rgba(WHITE, .85); ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 7); ctx.fill();
     }
-    ctx.fillStyle = rgba(VIOLET, .9); ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, 7); ctx.fill();
+    ctx.fillStyle = rgba(GOLD, .9); ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, 7); ctx.fill();
   };
 
   /* ───── 星槎: a raft on a slow wave of starlight ───── */
@@ -239,7 +237,7 @@
       const y = waveY(x, t);
       const edge = Math.min(x / (w * .25), (w - x) / (w * .1), 1);
       const tw = .5 + .5 * Math.sin(x * .7 + t * 2);
-      ctx.fillStyle = rgba(mix(CYAN, VIOLET, x / w), (.15 + .35 * tw) * edge);
+      ctx.fillStyle = rgba(mix(SILVER, GOLD, x / w), (.15 + .35 * tw) * edge);
       ctx.fillRect(x, y, 1.2, 1.2);
     }
     // the raft drifts slowly from right to left, then comes round again
@@ -251,17 +249,15 @@
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, fadeIn));
     ctx.translate(rx, ry); ctx.rotate(tilt);
-    ctx.strokeStyle = rgba(WHITE, .85); ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+    ctx.strokeStyle = rgba(WHITE, .7); ctx.lineWidth = 1.1; ctx.lineCap = 'round';
     // logs
     for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-15, -1.5 - i * 2.2); ctx.lineTo(15, -1.5 - i * 2.2); ctx.stroke(); }
     // mast, sail, lantern
     ctx.beginPath(); ctx.moveTo(2, -7); ctx.lineTo(2, -30); ctx.stroke();
-    ctx.fillStyle = rgba(WHITE, .12); ctx.strokeStyle = rgba(WHITE, .6); ctx.lineWidth = 1;
+    ctx.fillStyle = rgba(WHITE, .05); ctx.strokeStyle = rgba(WHITE, .5); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(3, -28); ctx.quadraticCurveTo(14, -19, 3, -10); ctx.closePath(); ctx.fill(); ctx.stroke();
-    const g = ctx.createRadialGradient(-11, -13, 0, -11, -13, 12);
-    g.addColorStop(0, rgba(CYAN, .55)); g.addColorStop(1, rgba(CYAN, 0));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(-11, -13, 12, 0, 7); ctx.fill();
-    ctx.fillStyle = rgba(CYAN, 1); ctx.beginPath(); ctx.arc(-11, -13, 1.6, 0, 7); ctx.fill();
+    // the lantern: one small champagne point, no halo
+    ctx.fillStyle = rgba(GOLD, .95); ctx.beginPath(); ctx.arc(-11, -13, 1.5, 0, 7); ctx.fill();
     ctx.strokeStyle = rgba(WHITE, .5); ctx.beginPath(); ctx.moveTo(-11, -8); ctx.lineTo(-11, -11.5); ctx.stroke();
     ctx.restore();
   };
@@ -294,9 +290,13 @@
     PLEIADES.forEach(([x, y, b], i) => {
       const px = cx + x * R, py = cy + y * R;
       const tw = .8 + .2 * Math.sin(t * .7 + i * 1.7);
-      const g = ctx.createRadialGradient(px, py, 0, px, py, 4 + 6 * b);
-      g.addColorStop(0, rgba(mix(CYAN, VIOLET, i / PLEIADES.length), .3 * b * tw)); g.addColorStop(1, rgba(CYAN, 0));
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 4 + 6 * b, 0, 7); ctx.fill();
+      if (b >= .75) {
+        // the brightest get thin cross spikes, as in the starfield
+        const len = 3 + 5 * b;
+        ctx.fillStyle = rgba(mix(SILVER, GOLD, i / PLEIADES.length), .3 * b * tw);
+        ctx.fillRect(px - len, py - .5, len * 2, 1);
+        ctx.fillRect(px - .5, py - len, 1, len * 2);
+      }
       ctx.fillStyle = rgba(WHITE, (.55 + .4 * b) * tw);
       ctx.beginPath(); ctx.arc(px, py, .8 + 1.1 * b, 0, 7); ctx.fill();
     });
