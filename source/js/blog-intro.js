@@ -72,19 +72,30 @@
 
   // Strokes a line y(x). `look` 0 is the intro's bright starlight line,
   // 1 is the hero's hairline that fades out at both ends.
+  // The hero's column (signal.js heroColumn): as the line becomes the
+  // hero's rule, its ends draw in from the screen edges to the column.
+  function heroColumn() {
+    const page = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--page-w')) || 960;
+    const w = Math.min(width, page) - 32;
+    return [(width - w) / 2, w];
+  }
+
   function strokeLine(y, look) {
     const mid = width / 2;
     const gap = 16 * look;
-    const gradient = context.createLinearGradient(0, 0, width, 0);
+    const [x0, w] = heroColumn();
+    const left = x0 * look;
+    const right = width - (width - x0 - w) * look;
+    const gradient = context.createLinearGradient(left, 0, right, 0);
     const edge = 0.9 * (1 - look);
     const body = 0.9 - 0.8 * look;
     gradient.addColorStop(0, `rgba(236, 239, 244, ${edge})`);
-    gradient.addColorStop(0.06, `rgba(236, 239, 244, ${body})`);
-    gradient.addColorStop(0.94, `rgba(236, 239, 244, ${body})`);
+    gradient.addColorStop(0.06 + 0.02 * look, `rgba(236, 239, 244, ${body})`);
+    gradient.addColorStop(0.94 - 0.02 * look, `rgba(236, 239, 244, ${body})`);
     gradient.addColorStop(1, `rgba(236, 239, 244, ${edge})`);
     context.strokeStyle = gradient;
     context.lineWidth = 2 - look;
-    [[0, mid - gap], [mid + gap, width]].forEach(([from, to]) => {
+    [[left, mid - gap], [mid + gap, right]].forEach(([from, to]) => {
       context.beginPath();
       for (let x = from; x <= to; x += 3) {
         if (x > from) context.lineTo(x, y(x));

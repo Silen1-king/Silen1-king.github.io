@@ -38,18 +38,29 @@
 
   // The hero's rule, with a heart in the middle. blog-intro.js draws the same rule (starRule) as
   // its line lands; keep the two in step.
+  // The hero's column: the same width as the post list below it (the
+  // --page-w column less its gutters). Everything in the hero that moves
+  // stays inside it; outside it there is only the still sky.
+  // blog-intro.js has the same rule (heroColumn); keep the two in step.
+  function heroColumn(width) {
+    const page = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--page-w')) || 960;
+    const w = Math.min(width, page) - 32;
+    return [(width - w) / 2, w];
+  }
+
   function drawStarRule(context, width, y) {
+    const [x0, w] = heroColumn(width);
     const mid = width / 2;
     const gap = 16;
-    const line = context.createLinearGradient(0, 0, width, 0);
+    const line = context.createLinearGradient(x0, 0, x0 + w, 0);
     line.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    line.addColorStop(0.06, 'rgba(255, 255, 255, .1)');
-    line.addColorStop(0.94, 'rgba(255, 255, 255, .1)');
+    line.addColorStop(0.08, 'rgba(255, 255, 255, .1)');
+    line.addColorStop(0.92, 'rgba(255, 255, 255, .1)');
     line.addColorStop(1, 'rgba(255, 255, 255, 0)');
     context.fillStyle = line;
     const row = Math.round(y);
-    context.fillRect(0, row, mid - gap, 1);
-    context.fillRect(mid + gap, row, width - mid - gap, 1);
+    context.fillRect(x0, row, mid - gap - x0, 1);
+    context.fillRect(mid + gap, row, x0 + w - mid - gap, 1);
     heartGlyph(context, mid, row + 0.5, 5, 'rgba(214, 199, 169, .8)');
   }
 
@@ -62,7 +73,9 @@
   const TURN_SECONDS = 180;
   function buildEarth(width, height, base) {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const R = Math.min(width * (width < 760 ? 0.46 : 0.34), height * 0.6);
+    const [colX, colW] = heroColumn(width);
+    // Narrower than the column, so the column reads as the frame.
+    const R = Math.min(colW * (width < 760 ? 0.48 : 0.44), height * 0.6);
     const cx = width / 2;
     const cy = base + R * 0.18;
     const top = cy - R;
@@ -74,7 +87,7 @@
     const ctx = still.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.beginPath();
-    ctx.rect(0, 0, width, base);
+    ctx.rect(colX, 0, colW, base);
     ctx.clip();
     const air = ctx.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * 1.08);
     air.addColorStop(0, 'rgba(150, 190, 225, .07)');
@@ -179,7 +192,7 @@
       g.addColorStop(1, `rgba(160, 195, 225, ${0.05 * alpha})`);
       target.save();
       target.beginPath();
-      target.rect(0, 0, width, base);
+      target.rect(colX, 0, colW, base);
       target.clip();
       target.strokeStyle = g;
       target.lineWidth = 1;
@@ -204,7 +217,7 @@
         }
         target.save();
         target.beginPath();
-        target.rect(0, 0, width, base);
+        target.rect(colX, 0, colW, base);
         target.clip();
         target.translate(0, sink);
         target.globalAlpha = alpha;

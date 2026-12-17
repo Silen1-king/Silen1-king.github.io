@@ -281,7 +281,10 @@
     color: var(--gold);
   }
 
+  /* Retired with the hero column: outside the column it was the only
+     moving thing; inside it, it ran into the Latest link. */
   .signal-scroll-hint {
+    display: none !important;
     position: absolute;
     right: calc(var(--gutr) + 10px);
     bottom: calc(env(safe-area-inset-bottom, 0px) + 10vh);
