@@ -53,6 +53,138 @@
     starGlyph(context, mid, row + 0.5, 5, 'rgba(214, 199, 169, .75)');
   }
 
+  // Behind the wordmark: the Earth rising over the moon's horizon, which is
+  // the star rule, drawn faint so the wordmark stays in front. Built once
+  // per size into its own canvas; seeded, so it is the same every visit.
+  function buildEarth(width, height, base) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const R = Math.min(width * (width < 760 ? 0.46 : 0.34), height * 0.6);
+    const cx = width / 2;
+    const cy = base + R * 0.18;
+    let seed = 20231;
+    const random = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, width, base);
+    ctx.clip();
+
+    // Thin atmosphere just outside the limb.
+    const air = ctx.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * 1.08);
+    air.addColorStop(0, 'rgba(150, 190, 225, .07)');
+    air.addColorStop(1, 'rgba(150, 190, 225, 0)');
+    ctx.fillStyle = air;
+    ctx.fillRect(cx - R * 1.1, cy - R * 1.1, R * 2.2, R * 2.2);
+
+    // The disc, lit from the upper left: champagne where the sun is,
+    // deep blue towards the night side.
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    const lit = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.55, R * 0.05, cx, cy, R);
+    lit.addColorStop(0, 'rgba(214, 199, 169, .1)');
+    lit.addColorStop(0.5, 'rgba(70, 110, 150, .07)');
+    lit.addColorStop(1, 'rgba(18, 28, 46, .04)');
+    ctx.fillStyle = lit;
+    ctx.fill();
+
+    // Clouds: soft patches where a seeded swirl field is high, denser and
+    // brighter on the lit side, flattened towards the limb.
+    ctx.save();
+    ctx.clip();
+    const swirl = (u, v) => Math.sin(u * 4.1 + Math.sin(v * 5.3) * 1.6) * Math.cos(v * 3.7 - Math.sin(u * 2.9) * 1.4) + Math.sin((u + v) * 7.3) * 0.35;
+    for (let i = 0; i < 2600; i++) {
+      const u = random() * 2 - 1;
+      const v = random() * 2 - 1;
+      const rr = u * u + v * v;
+      if (rr > 0.97 || swirl(u, v) < -0.15 + random() * 0.5) continue;
+      const depth = Math.sqrt(1 - rr);
+      const light = Math.max(0, 1 - Math.hypot(u + 0.25, v + 0.55) * 0.75);
+      const r = (3 + random() * 9) * (R / 300);
+      const x = cx + u * R;
+      const y = cy + v * R;
+      const blob = ctx.createRadialGradient(x, y, 0, x, y, r);
+      blob.addColorStop(0, `rgba(236, 232, 222, ${0.012 + light * 0.06})`);
+      blob.addColorStop(1, 'rgba(236, 232, 222, 0)');
+      ctx.fillStyle = blob;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(v, u));
+      ctx.scale(Math.max(0.35, depth), 1);
+      ctx.translate(-x, -y);
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // The limb: one hairline, brighter on the lit side.
+    const limb = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy);
+    limb.addColorStop(0, 'rgba(214, 199, 169, .24)');
+    limb.addColorStop(0.5, 'rgba(160, 195, 225, .14)');
+    limb.addColorStop(1, 'rgba(160, 195, 225, .05)');
+    ctx.strokeStyle = limb;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    return canvas;
+  }
+
+  // Two small figures sitting side by side on the horizon, seen from behind,
+  // leaning back on their hands and watching the Earth. Plain silhouettes
+  // with a hairline of earthlight along the top.
+  function drawWatchers(context, width, y) {
+    const mid = width / 2;
+    const s = width < 760 ? 0.9 : 1.15;
+    const figure = (x, hair) => {
+      context.beginPath();
+      // Arms reaching back to the ground, shoulders, head.
+      context.moveTo(x - 8.5 * s, y);
+      context.lineTo(x - 5 * s, y - 10.5 * s);
+      context.quadraticCurveTo(x - 4 * s, y - 12.5 * s, x - 2 * s, y - 12.8 * s);
+      context.lineTo(x - 1.6 * s, y - 13.6 * s);
+      context.arc(x, y - 16.2 * s, 3 * s, Math.PI * 0.62, Math.PI * 2.38);
+      context.lineTo(x + 2 * s, y - 12.8 * s);
+      context.quadraticCurveTo(x + 4 * s, y - 12.5 * s, x + 5 * s, y - 10.5 * s);
+      context.lineTo(x + 8.5 * s, y);
+      context.lineTo(x + 6.4 * s, y);
+      context.lineTo(x + 4.2 * s, y - 6 * s);
+      context.lineTo(x + 4.5 * s, y);
+      context.lineTo(x - 4.5 * s, y);
+      context.lineTo(x - 4.2 * s, y - 6 * s);
+      context.lineTo(x - 6.4 * s, y);
+      context.closePath();
+      context.strokeStyle = 'rgba(214, 199, 169, .42)';
+      context.lineWidth = 1.3;
+      context.lineJoin = 'round';
+      // Stroke every part first, then fill them all over it, so only the
+      // outer edge keeps the hairline of earthlight.
+      context.stroke();
+      const hairPath = new Path2D();
+      if (hair) {
+        // Hair falling past the shoulders.
+        hairPath.moveTo(x - 3.2 * s, y - 16.6 * s);
+        hairPath.quadraticCurveTo(x - 4.4 * s, y - 11 * s, x - 3.4 * s, y - 8.6 * s);
+        hairPath.lineTo(x + 3.4 * s, y - 8.6 * s);
+        hairPath.quadraticCurveTo(x + 4.4 * s, y - 11 * s, x + 3.2 * s, y - 16.6 * s);
+        hairPath.closePath();
+        context.stroke(hairPath);
+      }
+      context.fillStyle = '#080b11';
+      context.fill();
+      if (hair) context.fill(hairPath);
+    };
+    figure(mid - 28 * s, false);
+    figure(mid + 28 * s, true);
+  }
+
   // A small four-point star (✦) drawn as a path, so it is crisp and has no glow.
   function starGlyph(context, x, y, r, color) {
     const w = r * 0.28;
@@ -179,10 +311,12 @@
     let width = 0;
     let height = 0;
     let particles = [];
+    let earth = null;
 
     const buildParticles = () => {
       [context, width, height] = fitCanvas(heroCanvas);
       if (!width || !height) return;
+      earth = buildEarth(width, height, Math.round(waveBase()));
       const offscreen = document.createElement('canvas');
       offscreen.width = width;
       offscreen.height = height;
@@ -253,6 +387,11 @@
 
       const T = time * 0.001;
       const spread = reduceMotion ? 0 : scatter;
+      if (earth) {
+        context.globalAlpha = 1 - spread;
+        context.drawImage(earth, 0, 0, width, height);
+        context.globalAlpha = 1;
+      }
       const box = heroCanvas.getBoundingClientRect();
       const px = magnet.x - box.left;
       const py = magnet.y - box.top;
@@ -286,6 +425,7 @@
       // blog-intro.js lands its line on this same rule; keep the two in step.
       context.globalAlpha = 1 - spread;
       drawStarRule(context, width, waveBase());
+      drawWatchers(context, width, Math.round(waveBase()));
       context.globalAlpha = 1;
     };
 
