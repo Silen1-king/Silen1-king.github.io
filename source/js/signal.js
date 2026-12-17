@@ -55,38 +55,11 @@
 
   // The Earth rising over the moon's horizon (the star rule), turning
   // slowly. The ocean, the air and the rim are drawn once per size; the
-  // continents (Natural Earth coastlines, signal-earth-land.js) and the
-  // clouds are a texture in longitude and latitude, read through a lookup
-  // table built once, so each frame only shifts the longitude: one turn
-  // every three minutes, the clouds drifting a little faster.
+  // continents (Natural Earth coastlines, signal-earth-land.js) are a
+  // texture in longitude and latitude, read through a lookup table built
+  // once, so each frame only shifts the longitude: one turn every three
+  // minutes. No clouds.
   const TURN_SECONDS = 180;
-  let cloudCells = null;
-
-  // A seamless cloud map on the sphere: swirling bands, heavier in the
-  // storm latitudes and thin at the equator and poles.
-  function cloudMap() {
-    if (cloudCells) return cloudCells;
-    cloudCells = new Uint8Array(720 * 360);
-    for (let row = 0; row < 360; row++) {
-      const lat = (90 - (row + 0.5) / 2) * Math.PI / 180;
-      const band = 0.55 + 0.45 * Math.abs(Math.sin(lat * 2.2));
-      for (let col = 0; col < 720; col++) {
-        const lon = ((col + 0.5) / 2 - 180) * Math.PI / 180;
-        const x = Math.cos(lat) * Math.cos(lon);
-        const y = Math.cos(lat) * Math.sin(lon);
-        const z = Math.sin(lat);
-        const n = Math.sin(x * 5.1 + Math.sin(y * 6.3 + z * 3) * 2.2)
-          * Math.cos(y * 4.7 - Math.sin(z * 5.3 + x * 2) * 2.1)
-          + 0.6 * Math.sin((x + z) * 11.1 + Math.sin(y * 8.2) * 2.4)
-          + 0.35 * Math.sin((y - z) * 21.3 + Math.sin(x * 9) * 2)
-          + 0.2 * Math.sin((x - y) * 37 + z * 11);
-        const v = Math.max(0, Math.min(1, (n * band - 0.35) / 0.8));
-        cloudCells[row * 720 + col] = v * v * 255;
-      }
-    }
-    return cloudCells;
-  }
-
   function buildEarth(width, height, base) {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const R = Math.min(width * (width < 760 ? 0.46 : 0.34), height * 0.6);
@@ -162,11 +135,9 @@
 
     const paint = seconds => {
       const land = landMask();
-      const clouds = cloudMap();
       // Longitudes in quarter degrees (the land grid).
       const turn = seconds / TURN_SECONDS * 1440;
       const landShift = 1140 - turn; // 105°E faces us at the start; the land moves west to east
-      const cloudShift = 1140 - turn * 1.25;
       pixels.fill(0);
       for (let n = 0; n < count; n++) {
         const s = shade[n];
@@ -186,17 +157,13 @@
             + (land[a1 + c0] * (1 - fc) + land[a1 + c1] * fc) * fr;
           cover = Math.min(1, Math.max(0, (cover - 0.2) / 0.6));
         }
-        const la = cover * (0.035 + s * 0.2);
-        const cc = (((lonOf[n] + cloudShift) % 1440 + 1440) % 1440) >> 1;
-        const ca = clouds[(rf >> 1) * 720 + cc] / 255 * (0.02 + s * 0.22);
-        const a = ca + la * (1 - ca);
+        const a = cover * (0.035 + s * 0.2);
         if (a <= 0) continue;
-        // Land in the moon's champagne, clouds in starlight white.
-        const w = la * (1 - ca);
+        // Land in the moon's champagne.
         const p = at[n];
-        pixels[p] = (236 * ca + 196 * w) / a;
-        pixels[p + 1] = (239 * ca + 182 * w) / a;
-        pixels[p + 2] = (244 * ca + 150 * w) / a;
+        pixels[p] = 196;
+        pixels[p + 1] = 182;
+        pixels[p + 2] = 150;
         pixels[p + 3] = a * 255;
       }
       gctx.putImageData(image, 0, 0);
