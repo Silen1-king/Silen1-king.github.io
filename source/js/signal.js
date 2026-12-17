@@ -94,6 +94,36 @@
     ctx.fillStyle = lit;
     ctx.fill();
 
+    // Continents: a fine halftone of dots on the real coastlines (Natural
+    // Earth, signal-earth-land.js), seen over Asia and the western Pacific.
+    // Bright on the day side, barely there on the night side.
+    const land = landMask();
+    if (land) {
+      const lon0 = 105 * Math.PI / 180;
+      const lat0 = -18 * Math.PI / 180;
+      const step = width < 760 ? 3 : 3.5;
+      for (let y = cy - R; y < base; y += step) {
+        for (let x = cx - R; x <= cx + R; x += step) {
+          const X = (x - cx) / R;
+          const Y = (cy - y) / R;
+          const rho = Math.hypot(X, Y);
+          if (rho >= 0.995 || rho === 0) continue;
+          const c = Math.asin(rho);
+          const lat = Math.asin(Math.cos(c) * Math.sin(lat0) + Y * Math.sin(c) * Math.cos(lat0) / rho);
+          const lon = lon0 + Math.atan2(X * Math.sin(c), rho * Math.cos(c) * Math.cos(lat0) - Y * Math.sin(c) * Math.sin(lat0));
+          const col = Math.floor(((lon * 180 / Math.PI + 180) % 360 + 360) % 360 * 2) % 720;
+          const row = Math.min(359, Math.floor((90 - lat * 180 / Math.PI) * 2));
+          if (!land[row * 720 + col]) continue;
+          const u = X;
+          const v = -Y;
+          const light = Math.max(0, 1 - Math.hypot(u + 0.25, v + 0.55) * 0.75);
+          const edge = Math.sqrt(1 - rho * rho);
+          ctx.fillStyle = `rgba(214, 199, 169, ${(0.07 + light * 0.38) * (0.4 + edge * 0.6)})`;
+          ctx.fillRect(x, y, 1.2, 1.2);
+        }
+      }
+    }
+
     // Clouds: soft patches where a seeded swirl field is high, denser and
     // brighter on the lit side, flattened towards the limb.
     ctx.save();
@@ -136,6 +166,22 @@
     ctx.stroke();
     ctx.restore();
     return canvas;
+  }
+
+  // signal-earth-land.js, decoded once into one byte per 0.5° cell.
+  let landCells = null;
+  function landMask() {
+    if (landCells || !window.signalLand) return landCells;
+    landCells = new Uint8Array(720 * 360);
+    window.signalLand.split(',').forEach((line, row) => {
+      let col = 0;
+      line.split('.').forEach((run, i) => {
+        const n = parseInt(run, 36);
+        if (i % 2) landCells.fill(1, row * 720 + col, row * 720 + col + n);
+        col += n;
+      });
+    });
+    return landCells;
   }
 
   // Two small figures sitting side by side on the horizon, seen from behind,
@@ -454,6 +500,19 @@
       drawHero(0);
     };
     buildParticles();
+    if (!window.signalLand) {
+      // The coastlines are only needed here, so they load only here, with
+      // the same cache-busting version as this script.
+      const self = document.querySelector('script[src*="/js/signal.js"]');
+      const version = self ? (self.src.split('?')[1] || '') : '';
+      const landScript = document.createElement('script');
+      landScript.src = `/js/signal-earth-land.js${version ? `?${version}` : ''}`;
+      landScript.onload = () => {
+        earth = buildEarth(width, height, Math.round(waveBase()));
+        if (reduceMotion) drawStill();
+      };
+      document.head.appendChild(landScript);
+    }
     const introPending = document.documentElement.classList.contains('blog-intro-pending');
     const startHero = reduceMotion ? drawStill : whileVisible(hero, drawHero);
     if (introPending) window.addEventListener('blog-intro:end', () => flyIn(true), { once: true });
