@@ -121,20 +121,26 @@
     // longitude (in half degrees) relative to the centre meridian, and how
     // lit it is (sun to the upper left, darker towards the rim).
     const lat0 = -18 * Math.PI / 180;
+    // Axial tilt: the north pole leans 23.4° to the right on screen.
+    const tilt = 23.4 * Math.PI / 180;
+    const tc = Math.cos(tilt);
+    const ts = Math.sin(tilt);
     const index = [];
     const rows = [];
     const lons = [];
     const shades = [];
     for (let j = 0; j < gh; j++) {
       for (let i = 0; i < gw; i++) {
-        const X = ((i + 0.5) / k - R) / R;
-        const Y = (cy - (top + (j + 0.5) / k)) / R;
+        const sx = ((i + 0.5) / k - R) / R;
+        const sy = (cy - (top + (j + 0.5) / k)) / R;
+        const X = sx * tc - sy * ts;
+        const Y = sx * ts + sy * tc;
         const rho = Math.hypot(X, Y);
         if (rho >= 1 || rho === 0) continue;
         const c = Math.asin(rho);
         const lat = Math.asin(Math.cos(c) * Math.sin(lat0) + Y * Math.sin(c) * Math.cos(lat0) / rho);
         const lon = Math.atan2(X * Math.sin(c), rho * Math.cos(c) * Math.cos(lat0) - Y * Math.sin(c) * Math.sin(lat0));
-        const light = Math.max(0, 1 - Math.hypot(X + 0.25, -Y + 0.55) * 0.75);
+        const light = Math.max(0, 1 - Math.hypot(sx + 0.25, -sy + 0.55) * 0.75);
         const edge = Math.sqrt(1 - rho * rho);
         index.push((j * gw + i) * 4);
         rows.push(Math.min(718.999, Math.max(0, (90 - lat * 180 / Math.PI) * 4 - 0.5)));
