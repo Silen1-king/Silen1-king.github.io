@@ -53,131 +53,204 @@
     starGlyph(context, mid, row + 0.5, 5, 'rgba(214, 199, 169, .75)');
   }
 
-  // Behind the wordmark: the Earth rising over the moon's horizon, which is
-  // the star rule, drawn faint so the wordmark stays in front. Built once
-  // per size into its own canvas; seeded, so it is the same every visit.
+  // The Earth rising over the moon's horizon (the star rule), turning
+  // slowly. The ocean, the air and the rim are drawn once per size; the
+  // continents (Natural Earth coastlines, signal-earth-land.js) and the
+  // clouds are a texture in longitude and latitude, read through a lookup
+  // table built once, so each frame only shifts the longitude: one turn
+  // every three minutes, the clouds drifting a little faster.
+  const TURN_SECONDS = 180;
+  let cloudCells = null;
+
+  // A seamless cloud map on the sphere: swirling bands, heavier in the
+  // storm latitudes and thin at the equator and poles.
+  function cloudMap() {
+    if (cloudCells) return cloudCells;
+    cloudCells = new Uint8Array(720 * 360);
+    for (let row = 0; row < 360; row++) {
+      const lat = (90 - (row + 0.5) / 2) * Math.PI / 180;
+      const band = 0.55 + 0.45 * Math.abs(Math.sin(lat * 2.2));
+      for (let col = 0; col < 720; col++) {
+        const lon = ((col + 0.5) / 2 - 180) * Math.PI / 180;
+        const x = Math.cos(lat) * Math.cos(lon);
+        const y = Math.cos(lat) * Math.sin(lon);
+        const z = Math.sin(lat);
+        const n = Math.sin(x * 5.1 + Math.sin(y * 6.3 + z * 3) * 2.2)
+          * Math.cos(y * 4.7 - Math.sin(z * 5.3 + x * 2) * 2.1)
+          + 0.6 * Math.sin((x + z) * 11.1 + Math.sin(y * 8.2) * 2.4)
+          + 0.35 * Math.sin((y - z) * 21.3 + Math.sin(x * 9) * 2)
+          + 0.2 * Math.sin((x - y) * 37 + z * 11);
+        const v = Math.max(0, Math.min(1, (n * band - 0.35) / 0.8));
+        cloudCells[row * 720 + col] = v * v * 255;
+      }
+    }
+    return cloudCells;
+  }
+
   function buildEarth(width, height, base) {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const R = Math.min(width * (width < 760 ? 0.46 : 0.34), height * 0.6);
     const cx = width / 2;
     const cy = base + R * 0.18;
-    let seed = 20231;
-    const random = () => {
-      seed = (seed * 16807) % 2147483647;
-      return seed / 2147483647;
-    };
-    ctx.save();
+    const top = cy - R;
+
+    // The still part: air, ocean, nothing below the horizon.
+    const still = document.createElement('canvas');
+    still.width = Math.round(width * dpr);
+    still.height = Math.round(height * dpr);
+    const ctx = still.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.beginPath();
     ctx.rect(0, 0, width, base);
     ctx.clip();
-
-    // Thin atmosphere just outside the limb.
     const air = ctx.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * 1.08);
     air.addColorStop(0, 'rgba(150, 190, 225, .07)');
     air.addColorStop(1, 'rgba(150, 190, 225, 0)');
     ctx.fillStyle = air;
     ctx.fillRect(cx - R * 1.1, cy - R * 1.1, R * 2.2, R * 2.2);
-
-    // The disc, lit from the upper left: champagne where the sun is,
-    // deep blue towards the night side.
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    const lit = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.55, R * 0.05, cx, cy, R);
-    lit.addColorStop(0, 'rgba(214, 199, 169, .1)');
-    lit.addColorStop(0.5, 'rgba(70, 110, 150, .07)');
-    lit.addColorStop(1, 'rgba(18, 28, 46, .04)');
-    ctx.fillStyle = lit;
+    const ocean = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.55, R * 0.05, cx, cy, R);
+    ocean.addColorStop(0, 'rgba(150, 175, 200, .12)');
+    ocean.addColorStop(0.5, 'rgba(70, 110, 150, .09)');
+    ocean.addColorStop(1, 'rgba(18, 28, 46, .05)');
+    ctx.fillStyle = ocean;
     ctx.fill();
 
-    // Continents: a fine halftone of dots on the real coastlines (Natural
-    // Earth, signal-earth-land.js), seen over Asia and the western Pacific.
-    // Bright on the day side, barely there on the night side.
-    const land = landMask();
-    if (land) {
-      const lon0 = 105 * Math.PI / 180;
-      const lat0 = -18 * Math.PI / 180;
-      const step = width < 760 ? 3 : 3.5;
-      for (let y = cy - R; y < base; y += step) {
-        for (let x = cx - R; x <= cx + R; x += step) {
-          const X = (x - cx) / R;
-          const Y = (cy - y) / R;
-          const rho = Math.hypot(X, Y);
-          if (rho >= 0.995 || rho === 0) continue;
-          const c = Math.asin(rho);
-          const lat = Math.asin(Math.cos(c) * Math.sin(lat0) + Y * Math.sin(c) * Math.cos(lat0) / rho);
-          const lon = lon0 + Math.atan2(X * Math.sin(c), rho * Math.cos(c) * Math.cos(lat0) - Y * Math.sin(c) * Math.sin(lat0));
-          const col = Math.floor(((lon * 180 / Math.PI + 180) % 360 + 360) % 360 * 2) % 720;
-          const row = Math.min(359, Math.floor((90 - lat * 180 / Math.PI) * 2));
-          if (!land[row * 720 + col]) continue;
-          const u = X;
-          const v = -Y;
-          const light = Math.max(0, 1 - Math.hypot(u + 0.25, v + 0.55) * 0.75);
-          const edge = Math.sqrt(1 - rho * rho);
-          ctx.fillStyle = `rgba(214, 199, 169, ${(0.07 + light * 0.38) * (0.4 + edge * 0.6)})`;
-          ctx.fillRect(x, y, 1.2, 1.2);
-        }
+    // The turning part, at half resolution and smoothed when drawn.
+    const k = width < 760 ? 1 : 0.7;
+    const gw = Math.ceil(R * 2 * k);
+    const gh = Math.max(1, Math.ceil((base - top) * k));
+    const globe = document.createElement('canvas');
+    globe.width = gw;
+    globe.height = gh;
+    const gctx = globe.getContext('2d');
+    const image = gctx.createImageData(gw, gh);
+    const pixels = image.data;
+
+    // Lookup: for each texel inside the disc, its latitude row, its
+    // longitude (in half degrees) relative to the centre meridian, and how
+    // lit it is (sun to the upper left, darker towards the rim).
+    const lat0 = -18 * Math.PI / 180;
+    const index = [];
+    const rows = [];
+    const lons = [];
+    const shades = [];
+    for (let j = 0; j < gh; j++) {
+      for (let i = 0; i < gw; i++) {
+        const X = ((i + 0.5) / k - R) / R;
+        const Y = (cy - (top + (j + 0.5) / k)) / R;
+        const rho = Math.hypot(X, Y);
+        if (rho >= 1 || rho === 0) continue;
+        const c = Math.asin(rho);
+        const lat = Math.asin(Math.cos(c) * Math.sin(lat0) + Y * Math.sin(c) * Math.cos(lat0) / rho);
+        const lon = Math.atan2(X * Math.sin(c), rho * Math.cos(c) * Math.cos(lat0) - Y * Math.sin(c) * Math.sin(lat0));
+        const light = Math.max(0, 1 - Math.hypot(X + 0.25, -Y + 0.55) * 0.75);
+        const edge = Math.sqrt(1 - rho * rho);
+        index.push((j * gw + i) * 4);
+        rows.push(Math.min(718.999, Math.max(0, (90 - lat * 180 / Math.PI) * 4 - 0.5)));
+        lons.push(lon * 720 / Math.PI);
+        // Fade the last pixel at the rim so the edge is not stair-stepped.
+        shades.push((0.25 + light * 0.75) * (0.35 + edge * 0.65) * Math.min(1, (1 - rho) * R * k));
       }
     }
+    const count = index.length;
+    const at = Int32Array.from(index);
+    const row = Float32Array.from(rows);
+    const lonOf = Float32Array.from(lons);
+    const shade = Float32Array.from(shades);
 
-    // Clouds: soft patches where a seeded swirl field is high, denser and
-    // brighter on the lit side, flattened towards the limb.
-    ctx.save();
-    ctx.clip();
-    const swirl = (u, v) => Math.sin(u * 4.1 + Math.sin(v * 5.3) * 1.6) * Math.cos(v * 3.7 - Math.sin(u * 2.9) * 1.4) + Math.sin((u + v) * 7.3) * 0.35;
-    for (let i = 0; i < 4200; i++) {
-      const u = random() * 2 - 1;
-      const v = random() * 2 - 1;
-      const rr = u * u + v * v;
-      if (rr > 0.97 || swirl(u, v) < -0.15 + random() * 0.5) continue;
-      const depth = Math.sqrt(1 - rr);
-      const light = Math.max(0, 1 - Math.hypot(u + 0.25, v + 0.55) * 0.75);
-      const r = (2.5 + random() * 6) * (R / 300);
-      const x = cx + u * R;
-      const y = cy + v * R;
-      const blob = ctx.createRadialGradient(x, y, 0, x, y, r);
-      blob.addColorStop(0, `rgba(236, 232, 222, ${0.012 + light * 0.06})`);
-      blob.addColorStop(1, 'rgba(236, 232, 222, 0)');
-      ctx.fillStyle = blob;
-      ctx.save();
-      ctx.translate(x, y);
-      // Streaked along the bands, like weather systems.
-      ctx.rotate(Math.sin(v * 3.1 + u * 1.7) * 0.9 + Math.sin(u * 5.3) * 0.3);
-      ctx.scale(2.4 * Math.max(0.35, depth), 0.75);
-      ctx.translate(-x, -y);
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-      ctx.restore();
-    }
-    ctx.restore();
+    const paint = seconds => {
+      const land = landMask();
+      const clouds = cloudMap();
+      // Longitudes in quarter degrees (the land grid).
+      const turn = seconds / TURN_SECONDS * 1440;
+      const landShift = 1140 - turn; // 105°E faces us at the start; the land moves west to east
+      const cloudShift = 1140 - turn * 1.25;
+      pixels.fill(0);
+      for (let n = 0; n < count; n++) {
+        const s = shade[n];
+        // Coastlines read bilinearly from the 0.25° grid, so they are smooth.
+        const rf = row[n];
+        const r0 = rf | 0;
+        const fr = rf - r0;
+        const lf = ((lonOf[n] + landShift - 0.5) % 1440 + 1440) % 1440;
+        const c0 = lf | 0;
+        const c1 = (c0 + 1) % 1440;
+        const fc = lf - c0;
+        let cover = 0;
+        if (land) {
+          const a0 = r0 * 1440;
+          const a1 = a0 + 1440;
+          cover = (land[a0 + c0] * (1 - fc) + land[a0 + c1] * fc) * (1 - fr)
+            + (land[a1 + c0] * (1 - fc) + land[a1 + c1] * fc) * fr;
+          cover = Math.min(1, Math.max(0, (cover - 0.2) / 0.6));
+        }
+        const la = cover * (0.035 + s * 0.2);
+        const cc = (((lonOf[n] + cloudShift) % 1440 + 1440) % 1440) >> 1;
+        const ca = clouds[(rf >> 1) * 720 + cc] / 255 * (0.02 + s * 0.22);
+        const a = ca + la * (1 - ca);
+        if (a <= 0) continue;
+        // Land in the moon's champagne, clouds in starlight white.
+        const w = la * (1 - ca);
+        const p = at[n];
+        pixels[p] = (236 * ca + 196 * w) / a;
+        pixels[p + 1] = (239 * ca + 182 * w) / a;
+        pixels[p + 2] = (244 * ca + 150 * w) / a;
+        pixels[p + 3] = a * 255;
+      }
+      gctx.putImageData(image, 0, 0);
+    };
 
-    // The limb: one hairline, brighter on the lit side.
-    const limb = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy);
-    limb.addColorStop(0, 'rgba(214, 199, 169, .24)');
-    limb.addColorStop(0.5, 'rgba(160, 195, 225, .14)');
-    limb.addColorStop(1, 'rgba(160, 195, 225, .05)');
-    ctx.strokeStyle = limb;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-    return canvas;
+    const limb = (target, alpha) => {
+      const g = target.createLinearGradient(cx - R, cy - R, cx + R, cy);
+      g.addColorStop(0, `rgba(214, 199, 169, ${0.24 * alpha})`);
+      g.addColorStop(0.5, `rgba(160, 195, 225, ${0.14 * alpha})`);
+      g.addColorStop(1, `rgba(160, 195, 225, ${0.05 * alpha})`);
+      target.save();
+      target.beginPath();
+      target.rect(0, 0, width, base);
+      target.clip();
+      target.strokeStyle = g;
+      target.lineWidth = 1;
+      target.beginPath();
+      target.arc(cx, cy, R, 0, Math.PI * 2);
+      target.stroke();
+      target.restore();
+    };
+
+    let painted = -1;
+    return {
+      // seconds: page time; the texture is repainted at most 20 times a
+      // second, which is plenty for something this slow.
+      draw(target, seconds, alpha) {
+        const step = Math.floor(seconds * 20);
+        if (step !== painted) {
+          painted = step;
+          paint(seconds);
+        }
+        target.save();
+        target.globalAlpha = alpha;
+        target.drawImage(still, 0, 0, width, height);
+        target.imageSmoothingEnabled = true;
+        target.imageSmoothingQuality = 'high';
+        target.drawImage(globe, cx - R, top, gw / k, gh / k);
+        target.restore();
+        limb(target, alpha);
+      }
+    };
   }
 
-  // signal-earth-land.js, decoded once into one byte per 0.5° cell.
+  // signal-earth-land.js, decoded once into one byte per 0.25° cell.
   let landCells = null;
   function landMask() {
     if (landCells || !window.signalLand) return landCells;
-    landCells = new Uint8Array(720 * 360);
+    landCells = new Uint8Array(1440 * 720);
     window.signalLand.split(',').forEach((line, row) => {
       let col = 0;
       line.split('.').forEach((run, i) => {
         const n = parseInt(run, 36);
-        if (i % 2) landCells.fill(1, row * 720 + col, row * 720 + col + n);
+        if (i % 2) landCells.fill(1, row * 1440 + col, row * 1440 + col + n);
         col += n;
       });
     });
@@ -438,11 +511,7 @@
 
       const T = time * 0.001;
       const spread = reduceMotion ? 0 : scatter;
-      if (earth) {
-        context.globalAlpha = 1 - spread;
-        context.drawImage(earth, 0, 0, width, height);
-        context.globalAlpha = 1;
-      }
+      if (earth) earth.draw(context, reduceMotion ? 0 : T, 1 - spread);
       const box = heroCanvas.getBoundingClientRect();
       const px = magnet.x - box.left;
       const py = magnet.y - box.top;
