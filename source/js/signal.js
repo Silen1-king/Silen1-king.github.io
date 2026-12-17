@@ -75,7 +75,7 @@
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const [colX, colW] = heroColumn(width);
     // Narrower than the column, so the column reads as the frame.
-    const R = Math.min(colW * (width < 760 ? 0.48 : 0.44), height * 0.6);
+    const R = Math.min(colW * (width < 760 ? 0.46 : 0.4), height * 0.56);
     const cx = width / 2;
     const cy = base + R * 0.18;
     const top = cy - R;
@@ -227,6 +227,18 @@
         target.drawImage(globe, cx - R, top, gw / k, gh / k);
         target.globalAlpha = 1;
         limb(target, alpha);
+        target.restore();
+        // The lower part of the Earth fades into the horizon haze, so it
+        // rises out of the sky instead of sitting on the line as a cut-off
+        // block. Only the Earth is on this canvas yet, so erasing is safe.
+        const haze = (base - top) * 0.32;
+        const fade = target.createLinearGradient(0, base - haze, 0, base);
+        fade.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        fade.addColorStop(1, 'rgba(0, 0, 0, .9)');
+        target.save();
+        target.globalCompositeOperation = 'destination-out';
+        target.fillStyle = fade;
+        target.fillRect(colX, base - haze, colW, haze);
         target.restore();
       }
     };
