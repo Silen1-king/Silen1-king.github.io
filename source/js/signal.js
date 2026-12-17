@@ -80,6 +80,17 @@
     const cy = base + R * 0.18;
     const top = cy - R;
 
+    // Day and night: the sun is fixed off to the upper left, a little in
+    // front, so the terminator stays put on screen while the continents
+    // turn through it from the day side into the night. The twilight band
+    // is soft. Shared by the ocean's shadow (drawn once) and the land.
+    const SUN = [-0.8, 0.28, 0.53];
+    const daylight = (sx, sy, sz) => {
+      const d = sx * SUN[0] + sy * SUN[1] + sz * SUN[2];
+      const t = Math.min(1, Math.max(0, (d + 0.1) / 0.28));
+      return t * t * (3 - 2 * t);
+    };
+
     // The still part: air, ocean, nothing below the horizon.
     const still = document.createElement('canvas');
     still.width = Math.round(width * dpr);
@@ -105,6 +116,35 @@
     ocean.addColorStop(1, 'rgba(18, 28, 46, .05)');
     ctx.fillStyle = ocean;
     ctx.fill();
+    // The night side of the ocean, a shadow painted once.
+    {
+      const sk = 0.5;
+      const sw = Math.ceil(R * 2 * sk);
+      const night = document.createElement('canvas');
+      night.width = sw;
+      night.height = sw;
+      const nctx = night.getContext('2d');
+      const shadow = nctx.createImageData(sw, sw);
+      for (let j = 0; j < sw; j++) {
+        for (let i = 0; i < sw; i++) {
+          const sx = (i + 0.5) / sw * 2 - 1;
+          const sy = 1 - (j + 0.5) / sw * 2;
+          const rr = sx * sx + sy * sy;
+          if (rr >= 1) continue;
+          const p = (j * sw + i) * 4;
+          shadow.data[p] = 4;
+          shadow.data[p + 1] = 6;
+          shadow.data[p + 2] = 10;
+          shadow.data[p + 3] = (1 - daylight(sx, sy, Math.sqrt(1 - rr))) * 0.62 * 255;
+        }
+      }
+      nctx.putImageData(shadow, 0, 0);
+      ctx.save();
+      ctx.clip();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(night, cx - R, cy - R, R * 2, R * 2);
+      ctx.restore();
+    }
 
     // The turning part, at half resolution and smoothed when drawn.
     const k = width < 760 ? 1 : 0.7;
@@ -142,11 +182,13 @@
         const lon = Math.atan2(X * Math.sin(c), rho * Math.cos(c) * Math.cos(lat0) - Y * Math.sin(c) * Math.sin(lat0));
         const light = Math.max(0, 1 - Math.hypot(sx + 0.25, -sy + 0.55) * 0.75);
         const edge = Math.sqrt(1 - rho * rho);
+        const day = daylight(sx, sy, edge);
         index.push((j * gw + i) * 4);
         rows.push(Math.min(718.999, Math.max(0, (90 - lat * 180 / Math.PI) * 4 - 0.5)));
         lons.push(lon * 720 / Math.PI);
         // Fade the last pixel at the rim so the edge is not stair-stepped.
-        shades.push((0.25 + light * 0.75) * (0.35 + edge * 0.65) * Math.min(1, (1 - rho) * R * k));
+        // On the night side the land is only just there.
+        shades.push((0.25 + light * 0.75) * (0.35 + edge * 0.65) * Math.min(1, (1 - rho) * R * k) * (0.12 + day * 0.88));
       }
     }
     const count = index.length;
@@ -179,7 +221,7 @@
             + (land[a1 + c0] * (1 - fc) + land[a1 + c1] * fc) * fr;
           cover = Math.min(1, Math.max(0, (cover - 0.2) / 0.6));
         }
-        const a = cover * (0.035 + s * 0.2);
+        const a = cover * (0.01 + s * 0.22);
         if (a <= 0) continue;
         // Land in the moon's champagne.
         const p = at[n];

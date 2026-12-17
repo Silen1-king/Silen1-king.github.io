@@ -38,6 +38,12 @@ function sky(opt) {
     const cy = base + R * 0.18, top = cy - R;
     // The Earth is drawn on its own layer, so its lower part can fade out
     // without darkening the sky around it.
+    // Day and night, as on the home page: the sun to the upper left.
+    const SUN = [-0.8, 0.28, 0.53];
+    const daylight = (sx, sy, sz) => {
+      const t = Math.min(1, Math.max(0, (sx * SUN[0] + sy * SUN[1] + sz * SUN[2] + 0.1) / 0.28));
+      return t * t * (3 - 2 * t);
+    };
     const layer = document.createElement('canvas');
     layer.width = W; layer.height = H;
     const e = layer.getContext('2d');
@@ -53,6 +59,18 @@ function sky(opt) {
     ocean.addColorStop(0.5, 'rgba(70,110,150,.09)');
     ocean.addColorStop(1, 'rgba(18,28,46,.05)');
     e.fillStyle = ocean; e.fill();
+    const night = e.createImageData(Math.ceil(R * 2), Math.ceil(R * 2));
+    for (let j = 0; j < night.height; j++) for (let i = 0; i < night.width; i++) {
+      const sx = (i + 0.5 - R) / R, sy = (R - j - 0.5) / R, rr = sx * sx + sy * sy;
+      if (rr >= 1) continue;
+      const p = (j * night.width + i) * 4;
+      night.data[p] = 4; night.data[p + 1] = 6; night.data[p + 2] = 10;
+      night.data[p + 3] = (1 - daylight(sx, sy, Math.sqrt(1 - rr))) * 0.62 * 255;
+    }
+    const nc = document.createElement('canvas');
+    nc.width = night.width; nc.height = night.height;
+    nc.getContext('2d').putImageData(night, 0, 0);
+    e.save(); e.clip(); e.drawImage(nc, cx - R, cy - R); e.restore();
 
     // Land, read from the 0.25° mask through the inverse projection.
     const land = new Uint8Array(1440 * 720);
@@ -87,10 +105,10 @@ function sky(opt) {
       if (!cover) continue;
       const light = Math.max(0, 1 - Math.hypot(sx + 0.25, -sy + 0.55) * 0.75);
       const edge = Math.sqrt(1 - rho * rho);
-      const s = (0.25 + light * 0.75) * (0.35 + edge * 0.65) * Math.min(1, (1 - rho) * R);
+      const s = (0.25 + light * 0.75) * (0.35 + edge * 0.65) * Math.min(1, (1 - rho) * R) * (0.12 + daylight(sx, sy, edge) * 0.88);
       const p = (j * gw + i) * 4;
       px[p] = 196; px[p + 1] = 182; px[p + 2] = 150;
-      px[p + 3] = cover * (0.04 + s * 0.22) * 255;
+      px[p + 3] = cover * (0.01 + s * 0.24) * 255;
     }
     const tex = document.createElement('canvas');
     tex.width = gw; tex.height = gh;
