@@ -99,14 +99,14 @@
     ctx.save();
     ctx.clip();
     const swirl = (u, v) => Math.sin(u * 4.1 + Math.sin(v * 5.3) * 1.6) * Math.cos(v * 3.7 - Math.sin(u * 2.9) * 1.4) + Math.sin((u + v) * 7.3) * 0.35;
-    for (let i = 0; i < 2600; i++) {
+    for (let i = 0; i < 4200; i++) {
       const u = random() * 2 - 1;
       const v = random() * 2 - 1;
       const rr = u * u + v * v;
       if (rr > 0.97 || swirl(u, v) < -0.15 + random() * 0.5) continue;
       const depth = Math.sqrt(1 - rr);
       const light = Math.max(0, 1 - Math.hypot(u + 0.25, v + 0.55) * 0.75);
-      const r = (3 + random() * 9) * (R / 300);
+      const r = (2.5 + random() * 6) * (R / 300);
       const x = cx + u * R;
       const y = cy + v * R;
       const blob = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -115,8 +115,9 @@
       ctx.fillStyle = blob;
       ctx.save();
       ctx.translate(x, y);
-      ctx.rotate(Math.atan2(v, u));
-      ctx.scale(Math.max(0.35, depth), 1);
+      // Streaked along the bands, like weather systems.
+      ctx.rotate(Math.sin(v * 3.1 + u * 1.7) * 0.9 + Math.sin(u * 5.3) * 0.3);
+      ctx.scale(2.4 * Math.max(0.35, depth), 0.75);
       ctx.translate(-x, -y);
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
       ctx.restore();
@@ -303,6 +304,7 @@
   if (heroCanvas && hero) {
     const heroCopy = $('.signal-hero-copy');
     const wordmark = heroCanvas.dataset.wordmark || 'SILEN1';
+    const showWordmark = false;
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
     // The magnet: particles near the mouse step aside and spring back.
     // Reach and push follow the size of the wordmark.
@@ -317,6 +319,9 @@
       [context, width, height] = fitCanvas(heroCanvas);
       if (!width || !height) return;
       earth = buildEarth(width, height, Math.round(waveBase()));
+      // No wordmark any more: the hero is the Earth and the two watchers.
+      particles = [];
+      if (!showWordmark) return;
       const offscreen = document.createElement('canvas');
       offscreen.width = width;
       offscreen.height = height;

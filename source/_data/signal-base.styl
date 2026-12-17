@@ -225,9 +225,8 @@
      The page sits on a still night sky: the void, with a faint lift of
      blue at the top. Nothing in it moves.
 
-     The moon appears twice, and nowhere else. On the home page it hangs
-     beside the wordmark and fades as the hero scrolls away
-     (.signal-past-hero, signal.js); that is this fixed image. At the end
+     The moon appears at the end of a post, and on 404 and 暗室 (this fixed
+     image, tinted there). At the end
      of a post it sits where the signal line comes to rest
      (signal-article.styl). 404 and 暗室 tint it their own colour
      (signal-pages.styl). */
@@ -277,10 +276,9 @@
     --moon-right: 2vw;
   }
 
-  :root:has(#signal-hero):not(.signal-past-hero):not(.blog-intro-pending) .signal-moon {
-    opacity: .62;
-    filter: saturate(.7) contrast(.86) brightness(.86) drop-shadow(0 0 18px rgba(148, 163, 184, .16));
-  }
+  /* The home page no longer shows the moon: the Earth rising behind the
+     hero (signal.js) is its picture. The variables above still place the
+     NASA pixel star in that corner of the sky. */
 
   @media (max-width: 767px) {
     :root {
