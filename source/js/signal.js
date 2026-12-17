@@ -190,20 +190,28 @@
     return {
       // seconds: page time; the texture is repainted at most 20 times a
       // second, which is plenty for something this slow.
-      draw(target, seconds, alpha) {
+      // set: 0 to 1, how far the Earth has gone down behind the horizon.
+      draw(target, seconds, alpha, set = 0) {
+        const sink = set * (base - top);
+        if (sink >= base - top) return;
         const step = Math.floor(seconds * 20);
         if (step !== painted) {
           painted = step;
           paint(seconds);
         }
         target.save();
+        target.beginPath();
+        target.rect(0, 0, width, base);
+        target.clip();
+        target.translate(0, sink);
         target.globalAlpha = alpha;
         target.drawImage(still, 0, 0, width, height);
         target.imageSmoothingEnabled = true;
         target.imageSmoothingQuality = 'high';
         target.drawImage(globe, cx - R, top, gw / k, gh / k);
-        target.restore();
+        target.globalAlpha = 1;
         limb(target, alpha);
+        target.restore();
       }
     };
   }
@@ -478,7 +486,9 @@
 
       const T = time * 0.001;
       const spread = reduceMotion ? 0 : scatter;
-      if (earth) earth.draw(context, reduceMotion ? 0 : T, 1 - spread);
+      // Earthset: scrolling down, the Earth goes down behind the horizon
+      // while the two watchers and the rule stay where they are.
+      if (earth) earth.draw(context, reduceMotion ? 0 : T, 1, Math.min(1, Math.pow(spread, 1 / 1.6) * 1.7));
       const box = heroCanvas.getBoundingClientRect();
       const px = magnet.x - box.left;
       const py = magnet.y - box.top;
