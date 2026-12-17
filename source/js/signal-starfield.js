@@ -1,8 +1,9 @@
 (function() {
   'use strict';
 
-  // 深空星图: the still sky behind every page. Faint 1–1.5px stars whose
-  // opacity stands in for magnitude (no glow, no blur, nothing moves), two
+  // 深空星图: the still sky behind every page. 1–1.6px stars whose opacity
+  // stands in for magnitude, a river of finer stars, short spikes on the
+  // brightest few (no glow, no blur, nothing moves), two
   // hairline orbit arcs and a few + marks in the margins. Drawn once,
   // and again only when the window changes size. The layout is seeded, so a
   // page always shows the same sky.
@@ -40,21 +41,49 @@
 
     const random = seeded(1729);
 
-    // Stars: about one per 7,000 px². Most are barely there; one in forty
-    // is bright enough to notice.
-    const count = Math.round(width * height / 7000);
-    for (let i = 0; i < count; i++) {
+    // A faint river of extra stars across the sky, lower left to upper
+    // right, like the Milky Way seen with the eye: only more and finer
+    // stars, no haze.
+    const river = (x, y) => {
+      const d = (y - height * 0.95 + x * (height * 0.75 / width)) / (height * 0.18);
+      return Math.exp(-d * d);
+    };
+
+    // Stars: about one per 4,000 px², plus as many again along the river.
+    // Most are faint; one in thirty is bright, and the brightest few carry
+    // short four-point spikes, drawn as hairlines, never blurred.
+    const count = Math.round(width * height / 4000);
+    const bright = [];
+    for (let i = 0; i < count * 2; i++) {
       const x = random() * width;
       const y = random() * height;
+      if (i >= count && random() > river(x, y)) continue;
       const roll = random();
-      const alpha = roll > 0.975 ? 0.45 + random() * 0.25 : 0.06 + Math.pow(random(), 2.2) * 0.26;
-      const size = roll > 0.975 ? 1.5 : (random() < 0.3 ? 1.25 : 1);
+      const alpha = roll > 0.967 ? 0.55 + random() * 0.35 : 0.08 + Math.pow(random(), 1.9) * 0.36;
+      const size = roll > 0.967 ? 1.6 : (random() < 0.35 ? 1.3 : 1);
       // A slight warm or cool cast, as real stars have.
       const tint = random();
       const color = tint < 0.18 ? '214, 199, 169' : (tint < 0.45 ? '176, 190, 212' : '236, 239, 244');
       context.fillStyle = `rgba(${color}, ${alpha.toFixed(3)})`;
       context.fillRect(x, y, size, size);
+      if (roll > 0.993) bright.push([x + size / 2, y + size / 2, color]);
     }
+
+    // Spikes on the brightest: a thin cross that fades to nothing.
+    bright.forEach(([x, y, color]) => {
+      const len = 5 + random() * 6;
+      [[1, 0], [0, 1]].forEach(([dx, dy]) => {
+        const g = context.createLinearGradient(x - dx * len, y - dy * len, x + dx * len, y + dy * len);
+        g.addColorStop(0, `rgba(${color}, 0)`);
+        g.addColorStop(0.5, `rgba(${color}, .55)`);
+        g.addColorStop(1, `rgba(${color}, 0)`);
+        context.fillStyle = g;
+        if (dx) context.fillRect(x - len, y - 0.5, len * 2, 1);
+        else context.fillRect(x - 0.5, y - len, 1, len * 2);
+      });
+      context.fillStyle = 'rgba(244, 246, 250, .95)';
+      context.fillRect(x - 1, y - 1, 2, 2);
+    });
 
     context.lineWidth = 1;
 

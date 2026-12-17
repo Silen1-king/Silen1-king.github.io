@@ -83,6 +83,9 @@
     ctx.fillRect(cx - R * 1.1, cy - R * 1.1, R * 2.2, R * 2.2);
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    // The Earth hides the stars behind it.
+    ctx.fillStyle = '#080b12';
+    ctx.fill();
     const ocean = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.55, R * 0.05, cx, cy, R);
     ocean.addColorStop(0, 'rgba(150, 175, 200, .12)');
     ocean.addColorStop(0.5, 'rgba(70, 110, 150, .09)');
