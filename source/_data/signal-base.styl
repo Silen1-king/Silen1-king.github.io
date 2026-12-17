@@ -390,7 +390,6 @@
     gap: 22px;
     margin: 0 0 0 12px;
     padding: 0;
-    counter-reset: nav;
   }
 
   .main-menu .menu-item {
@@ -410,15 +409,6 @@
     font: 13px var(--f-body);
     letter-spacing: .14em;
     transition: color var(--t-fast) var(--ease);
-  }
-
-  .main-menu .menu-item a::before {
-    counter-increment: nav;
-    content: counter(nav, decimal-leading-zero);
-    color: var(--gold);
-    font: 9.5px var(--f-mono);
-    letter-spacing: .04em;
-    opacity: .7;
   }
 
   .main-menu .menu-item a::after {
@@ -614,7 +604,7 @@
 
     .main-menu .menu-item a {
       display: grid;
-      grid-template-columns: 34px 1fr auto;
+      grid-template-columns: 1fr auto;
       align-items: baseline;
       padding: 20px 4px;
       border-bottom: 1px solid var(--line);
@@ -629,10 +619,6 @@
       transform: none;
     }
 
-    .main-menu .menu-item a::before {
-      font-size: 11px;
-    }
-
     .main-menu .menu-item a::after {
       content: var(--nav-en, "");
       font-size: 11px;
@@ -642,9 +628,6 @@
       box-shadow: none;
     }
 
-    .main-menu .menu-item a[aria-current]::before {
-      opacity: 1;
-    }
   }
 
   /* ───── Page shell ───── */
