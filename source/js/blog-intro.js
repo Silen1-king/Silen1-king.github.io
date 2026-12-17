@@ -54,18 +54,21 @@
   }
 
   // The line lands on the hero's star rule (signal.js drawStarRule): a still
-  // hairline at 10% white, a gap in the middle and a small champagne ✦.
-  function starGlyph(x, y, r, color) {
-    const w = r * 0.28;
+  // hairline at 10% white, a gap in the middle and a small champagne heart.
+  function heartGlyph(x, y, r, color) {
+    // A small heart, its point resting on the line, its top rising above.
+    const w = r * 1.1;
+    y -= r * 0.55;
     context.beginPath();
-    context.moveTo(x, y - r);
-    context.quadraticCurveTo(x + w, y - w, x + r, y);
-    context.quadraticCurveTo(x + w, y + w, x, y + r);
-    context.quadraticCurveTo(x - w, y + w, x - r, y);
-    context.quadraticCurveTo(x - w, y - w, x, y - r);
+    context.moveTo(x, y + r * 0.55);
+    context.bezierCurveTo(x - w * 0.25, y + r * 0.3, x - w, y - r * 0.05, x - w * 0.95, y - r * 0.55);
+    context.bezierCurveTo(x - w * 0.9, y - r * 1.05, x - w * 0.2, y - r * 1.15, x, y - r * 0.6);
+    context.bezierCurveTo(x + w * 0.2, y - r * 1.15, x + w * 0.9, y - r * 1.05, x + w * 0.95, y - r * 0.55);
+    context.bezierCurveTo(x + w, y - r * 0.05, x + w * 0.25, y + r * 0.3, x, y + r * 0.55);
     context.fillStyle = color;
     context.fill();
   }
+
 
   // Strokes a line y(x). `look` 0 is the intro's bright starlight line,
   // 1 is the hero's hairline that fades out at both ends.
@@ -90,7 +93,7 @@
       context.lineTo(to, y(to));
       context.stroke();
     });
-    if (look > 0) starGlyph(mid, y(mid), 5, `rgba(214, 199, 169, ${0.75 * look})`);
+    if (look > 0) heartGlyph(mid, y(mid), 5, `rgba(214, 199, 169, ${0.8 * look})`);
   }
 
   function drawWave(t, now) {

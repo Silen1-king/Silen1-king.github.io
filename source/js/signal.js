@@ -36,7 +36,7 @@
       .replace(/'/g, '&#39;');
   }
 
-  // The hero's star rule. blog-intro.js draws the same rule (starRule) as
+  // The hero's rule, with a heart in the middle. blog-intro.js draws the same rule (starRule) as
   // its line lands; keep the two in step.
   function drawStarRule(context, width, y) {
     const mid = width / 2;
@@ -50,7 +50,7 @@
     const row = Math.round(y);
     context.fillRect(0, row, mid - gap, 1);
     context.fillRect(mid + gap, row, width - mid - gap, 1);
-    starGlyph(context, mid, row + 0.5, 5, 'rgba(214, 199, 169, .75)');
+    heartGlyph(context, mid, row + 0.5, 5, 'rgba(214, 199, 169, .8)');
   }
 
   // The Earth rising over the moon's horizon (the star rule), turning
@@ -283,18 +283,21 @@
     figure(mid + 28 * s, true);
   }
 
-  // A small four-point star (✦) drawn as a path, so it is crisp and has no glow.
-  function starGlyph(context, x, y, r, color) {
-    const w = r * 0.28;
+  // On the home rule, between the two watchers, the mark is a heart.
+  function heartGlyph(context, x, y, r, color) {
+    // A small heart, its point resting on the line, its top rising above.
+    const w = r * 1.1;
+    y -= r * 0.55;
     context.beginPath();
-    context.moveTo(x, y - r);
-    context.quadraticCurveTo(x + w, y - w, x + r, y);
-    context.quadraticCurveTo(x + w, y + w, x, y + r);
-    context.quadraticCurveTo(x - w, y + w, x - r, y);
-    context.quadraticCurveTo(x - w, y - w, x, y - r);
+    context.moveTo(x, y + r * 0.55);
+    context.bezierCurveTo(x - w * 0.25, y + r * 0.3, x - w, y - r * 0.05, x - w * 0.95, y - r * 0.55);
+    context.bezierCurveTo(x - w * 0.9, y - r * 1.05, x - w * 0.2, y - r * 1.15, x, y - r * 0.6);
+    context.bezierCurveTo(x + w * 0.2, y - r * 1.15, x + w * 0.9, y - r * 1.05, x + w * 0.95, y - r * 0.55);
+    context.bezierCurveTo(x + w, y - r * 0.05, x + w * 0.25, y + r * 0.3, x, y + r * 0.55);
     context.fillStyle = color;
     context.fill();
   }
+
 
   function fitCanvas(canvas) {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -521,7 +524,7 @@
         context.fillRect(p.x, p.y, size + speed * 2, size);
       }
 
-      // The star rule: a still hairline with a four-point star in the middle.
+      // The rule: a still hairline with a small heart in the middle.
       // blog-intro.js lands its line on this same rule; keep the two in step.
       context.globalAlpha = 1 - spread;
       drawStarRule(context, width, waveBase());
