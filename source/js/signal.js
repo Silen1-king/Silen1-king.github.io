@@ -431,12 +431,14 @@
   const diaryEntries = $$('.diary-room .diary-entry');
   if (diaryEntries.length && !reduceMotion && 'IntersectionObserver' in window) {
     diaryEntries.forEach(entry => entry.classList.add('is-latent'));
+    // Any part crossing the lower edge counts: a ratio threshold can never be
+    // met by an entry taller than a few screens, which then stayed blurred.
     const develop = new IntersectionObserver((seen, observer) => {
       seen.filter(item => item.isIntersecting).forEach((item, order) => {
         setTimeout(() => item.target.classList.remove('is-latent'), 120 + order * 220);
         observer.unobserve(item.target);
       });
-    }, { rootMargin: '0px 0px -12% 0px', threshold: .2 });
+    }, { rootMargin: '0px 0px -12% 0px', threshold: 0 });
     diaryEntries.forEach(entry => develop.observe(entry));
   }
 
