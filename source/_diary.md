@@ -244,3 +244,28 @@ fermat大定理、fermat小定理、中国剩余定理……
 ## 2026-12-22 00:10
 
 人，生来就是要走向一个舞台的，对吗
+
+## 2026-12-24 00:36
+
+<div class="diary-art" aria-hidden="true" style="white-space:pre;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:.6em auto 0;width:max-content;max-width:100%;color:#ffb43c;font-size:clamp(8px,2.2vw,14px);line-height:1.25;text-shadow:0 0 8px rgba(255,140,40,.45)">                                          _
+               .-""-.                    ( )
+              /   __ \                   | |
+              \  (__) &gt;                  | |
+               '-.__.'                  / /
+                  ||                   / /
+   _______________/\________________.-' /
+  /    ________   \  /   ____________.-'
+ /    /        \   \/   |
+(    (          |  ||   |
+ \    \         |  ||   |
+  `.   `.       |  ()   |
+    `.__,)      |  ||   |
+                |  ||   |
+                |_/  \__|
+                /  /\   \
+               /  /  \   \
+              /  /    \   \
+             /  /      \   \
+            /  /        \   \
+          _/  /          \   \__
+         (___/            \_____)</div>
