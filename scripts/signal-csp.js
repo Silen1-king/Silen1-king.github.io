@@ -20,7 +20,8 @@ const crypto = require('crypto');
 const SOURCES = {
   'default-src': ["'self'"],
   'script-src': ["'self'", 'https://giscus.app'],
-  'style-src': ["'self'", "'unsafe-inline'"],
+  // giscus.app: client.js adds its own default.css to the page.
+  'style-src': ["'self'", "'unsafe-inline'", 'https://giscus.app'],
   'img-src': ["'self'", 'data:'],
   'font-src': ["'self'"],
   'connect-src': ["'self'", 'https://events.vercount.one'],

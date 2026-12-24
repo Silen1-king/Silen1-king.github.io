@@ -8,8 +8,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: github-pages
@@ -20,6 +18,10 @@ jobs:
     name: Build Hexo site
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # npm ci runs third-party install scripts here, so this job can't deploy.
+    permissions:
+      contents: read
+      pages: read
 
     steps:
       - name: Checkout source
@@ -44,6 +46,9 @@ jobs:
         run: npm run build
         env:
           NODE_ENV: production
+          # Dates in front matter are Beijing time. Set here and not as
+          # `timezone` in _config.yml, which moves post URLs back a day.
+          TZ: Asia/Shanghai
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
@@ -58,6 +63,9 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

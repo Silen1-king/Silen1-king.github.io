@@ -14,6 +14,8 @@
  *   signal_reading_minutes(post)  reading time, shared with the post header
  */
 
+const frontMatter = require('hexo-front-matter');
+
 // A row shows at most this many tags; the post itself lists them all.
 const ROW_TAGS = 2;
 
@@ -171,13 +173,22 @@ function readingMinutes(post) {
   return Math.max(1, Math.ceil(words / 350));
 }
 
+// Hexo returns a post's tags in the order the tags were first seen, which
+// changes from build to build. Rows use the order written in the post.
+function tagsAsWritten(post) {
+  const raw = String(post.raw || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const written = [].concat(frontMatter.parse(raw).tags || []).map(name => String(name).trim());
+  const place = tag => (written.includes(tag.name) ? written.indexOf(tag.name) : written.length);
+  return toArray(post.tags).sort((a, b) => place(a) - place(b));
+}
+
 function renderCodexRow(post, urlFor) {
   const realm = names(post.categories)[0] || '';
   const date = post.date && typeof post.date.toDate === 'function' ? post.date.toDate() : new Date(post.date);
   const summary = summaryFor(post);
   const categoryLink = toArray(post.categories)[0];
 
-  const tags = toArray(post.tags).slice(0, ROW_TAGS);
+  const tags = tagsAsWritten(post).slice(0, ROW_TAGS);
 
   return `
     <article class="signal-seg" data-realm="${escapeHtml(realm)}">

@@ -27,10 +27,19 @@ Actions 页面手动运行该工作流。
 ## 安全策略（CSP）
 
 GitHub Pages 不能自定义响应头，所以 `scripts/signal-csp.js` 在构建时给每个页面写入
-`<meta http-equiv="Content-Security-Policy">`：脚本只允许本站和 giscus，页面里的内联
+`<meta http-equiv="Content-Security-Policy">`：脚本和样式只允许本站和 giscus，页面里的内联
 脚本按 SHA-256 自动放行。新增第三方脚本、iframe 或接口时，要把它的域名加进该文件的
 `SOURCES`，否则浏览器会拦截。访问统计用的是 `source/js/visitor-count.js`（Vercount 接口），
 本地预览（localhost）不计数。
+
+## 时间与标题字体
+
+文章里的 `date`、`updated` 写的是北京时间，工作流用环境变量 `TZ: Asia/Shanghai` 构建，
+这样 RSS 和结构化数据里的时间才带对时区。不要改用 `_config.yml` 的 `timezone`，
+那会让文章网址退一天。
+
+标题字体在构建时从 Google Fonts 取子集。连续两次失败时改用 `tools/display-font/`
+里保存的副本，更新办法写在 `scripts/signal-fonts.js` 开头。
 
 ## 创建文章
 

@@ -12,12 +12,17 @@
  * declares it.
  *
  * The fetch happens at build time (GitHub Actions), never in the reader's
- * browser. When it fails, for example on a local build without access to
- * Google, display.css loads the same subset from Google at runtime instead,
- * which is what the site did before.
+ * browser: the site's CSP allows fonts from this site only. When it fails
+ * twice, for example on a local build without access to Google, the build
+ * uses the copy saved in tools/display-font/. Characters newer than that copy
+ * show in the system font until the next build that reaches Google. To
+ * refresh the copy, replace its files with display.css and the noto-serif-sc
+ * file from public/fonts/ after a build that logged "self-hosted".
  */
 
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const FAMILY = 'Noto Serif SC';
 const WEIGHTS = '700;900';
@@ -25,6 +30,7 @@ const CSS_ROUTE = 'fonts/display.css';
 // Keeps each request URL well under Google's limit; 9 bytes per CJK char.
 const CHUNK = 600;
 const TIMEOUT_MS = 8000;
+const SAVED = path.join(__dirname, '..', 'tools', 'display-font');
 // A browser user agent, so Google answers with woff2.
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 
@@ -117,12 +123,11 @@ let cached = null;
 // each regeneration does not wait for the timeout again.
 let unreachable = false;
 
-function runtimeFallback(chars) {
-  const imports = [];
-  for (let i = 0; i < chars.length; i += CHUNK) {
-    imports.push(`@import url("${googleCssUrl(chars.slice(i, i + CHUNK).join(''))}");`);
+function useSavedCopy() {
+  for (const name of fs.readdirSync(SAVED).filter(file => file.endsWith('.woff2'))) {
+    hexo.route.set(`fonts/${name}`, fs.readFileSync(path.join(SAVED, name)));
   }
-  hexo.route.set(CSS_ROUTE, imports.join('\n'));
+  hexo.route.set(CSS_ROUTE, fs.readFileSync(path.join(SAVED, 'display.css'), 'utf8'));
 }
 
 hexo.extend.filter.register('after_generate', async function signalDisplayFont() {
@@ -131,18 +136,18 @@ hexo.extend.filter.register('after_generate', async function signalDisplayFont()
 
   if (!cached || cached.key !== key) {
     if (unreachable) {
-      runtimeFallback(chars);
+      useSavedCopy();
       return;
     }
     try {
-      const { css, files } = await selfHostedSubset(chars);
+      const { css, files } = await selfHostedSubset(chars).catch(() => selfHostedSubset(chars));
       cached = { key, css, files };
       const size = [...files.values()].reduce((sum, file) => sum + file.length, 0);
       hexo.log.info(`Display font: ${chars.length} glyphs, ${Math.round(size / 1024)} KB self-hosted`);
     } catch (error) {
-      hexo.log.warn(`Display font: could not fetch the subset (${error.message}); headings load it from Google Fonts at runtime.`);
+      hexo.log.warn(`Display font: could not fetch the subset (${error.message}); using the copy in tools/display-font.`);
       unreachable = true;
-      runtimeFallback(chars);
+      useSavedCopy();
       return;
     }
   }

@@ -37,6 +37,9 @@
   let translator = null;
   let translated = false;
   let busy = false;
+  // Counts the times translation was switched on or off. Work that comes back
+  // from an await under an older number belongs to a run the reader has left.
+  let run = 0;
 
   button.hidden = false;
   button.setAttribute('translate', 'no');
@@ -61,7 +64,10 @@
   const CJK = /[㐀-鿿]/;
 
   function units() {
-    const scope = [...document.querySelectorAll('.header, .main, .footer')];
+    // The header sits inside .main. Only the outermost areas, so no text is
+    // listed twice: the second time would save the translation as the original.
+    const AREAS = '.header, .main, .footer';
+    const scope = [...document.querySelectorAll(AREAS)].filter(area => !area.parentElement.closest(AREAS));
     const list = [];
     const seen = new Set();
     scope.forEach(area => area.querySelectorAll(BLOCKS).forEach(block => {
@@ -91,17 +97,18 @@
     return list;
   }
 
-  async function translatePage() {
+  async function translatePage(mine) {
     const list = units();
     for (const unit of list) {
-      if (!translated) return;
       if (!unit.text) continue;
       let output;
       try {
         output = await limit(translator.translate(unit.text), 8000);
       } catch (error) {
+        if (mine !== run) return;
         continue;
       }
+      if (mine !== run) return;
       if (unit.whole) {
         originals.set(unit.node, unit.node.innerHTML);
         unit.node.textContent = output;
@@ -155,6 +162,7 @@
   async function turnOn(fromClick) {
     if (busy) return;
     busy = true;
+    const mine = ++run;
     try {
       if (!translator) {
         const state = await availability();
@@ -176,9 +184,12 @@
       show(true);
       // If even the first sentence doesn't come back, give up on it.
       await limit(translator.translate('你好'), 8000);
-      await translatePage();
+      if (mine !== run) return;
+      await translatePage(mine);
+      if (mine !== run) return;
       pref('on');
     } catch (error) {
+      if (mine !== run) return;
       show(false);
       if (fromClick) viaGoogle();
     }
@@ -186,6 +197,8 @@
   }
 
   function turnOff() {
+    run++;
+    busy = false;
     show(false);
     restore();
     pref('off');

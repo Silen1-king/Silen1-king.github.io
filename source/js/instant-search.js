@@ -85,6 +85,11 @@ document.addEventListener('DOMContentLoaded', () => {
       .then(data => {
         searchIndex = (Array.isArray(data) ? data : []).map(normalizeRecord);
         return searchIndex;
+      })
+      .catch(error => {
+        // Forget the failure, so the next search tries again.
+        indexPromise = null;
+        throw error;
       });
     return indexPromise;
   }
@@ -257,6 +262,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     if (!isOpen()) return;
+    // While an input method is composing, its keys (Enter to commit pinyin,
+    // arrows to choose) are not for the results. Safari reports the Enter that
+    // ends a composition only by keyCode 229.
+    if (event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       closeSearch();
@@ -279,7 +288,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       setActiveResult(activeIndex - 1);
-    } else if (event.key === 'Enter' && activeIndex >= 0) {
+    } else if (event.key === 'Enter' && activeIndex >= 0 && !event.target.closest('button, a')) {
+      // A focused button or link keeps its own Enter.
       const activeLink = results.querySelectorAll('.global-search-result-link')[activeIndex];
       if (activeLink) activeLink.click();
     }

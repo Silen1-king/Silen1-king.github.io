@@ -43,5 +43,7 @@ hexo.extend.filter.register('after_render:html', html => {
 
   // "<" is escaped so no value can close the script element.
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
-  return html.replace('</head>', `<script type="application/ld+json">${json}</script></head>`);
+  // A function, because in a replacement string $' and $& are special, and a
+  // pwn post's description may well contain $'\x90'.
+  return html.replace('</head>', () => `<script type="application/ld+json">${json}</script></head>`);
 });

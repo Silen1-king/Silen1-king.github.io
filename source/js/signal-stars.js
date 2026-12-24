@@ -60,7 +60,7 @@
   }
 
   function render(push) {
-    chosen = chosen.filter(t => data[t]);
+    chosen = chosen.filter(t => Object.prototype.hasOwnProperty.call(data, t));
     links.forEach(a => {
       const on = chosen.includes(a.dataset.tag);
       a.classList.toggle('is-on', on);
