@@ -80,6 +80,7 @@
     const cx = width / 2;
     const cy = base + R * 0.18;
     const top = cy - R;
+    const SKY = getComputedStyle(document.documentElement).getPropertyValue('--void').trim() || '#07090e';
 
     // Day and night: the sun is fixed off to the upper left, a little in
     // front, so the terminator stays put on screen while the continents
@@ -292,6 +293,18 @@
         target.globalCompositeOperation = 'destination-out';
         target.fillStyle = fade;
         target.fillRect(colX, base - haze, colW, haze);
+        target.restore();
+        // The haze thins the Earth, but no star shines through it: put the
+        // plain dark of the sky behind the whole disc.
+        target.save();
+        target.beginPath();
+        target.rect(colX, 0, colW, base);
+        target.clip();
+        target.globalCompositeOperation = 'destination-over';
+        target.fillStyle = SKY;
+        target.beginPath();
+        target.arc(cx, cy + sink, R, 0, Math.PI * 2);
+        target.fill();
         target.restore();
       }
     };
