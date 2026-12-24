@@ -612,6 +612,11 @@
     filter: sepia(1) hue-rotate(-12deg) saturate(1.6);
   }
 
+  /* The stars the mouse lights (signal-starfield.js) are amber here too. */
+  body:has(.diary-room) {
+    --starlight: 255, 186, 120;
+  }
+
   body:has(.diary-room)::after {
     content: "";
     position: fixed;

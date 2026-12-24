@@ -2,9 +2,10 @@
 
 // SIGNAL interface: the hero's star-cluster wordmark and star rule, the moon at the
 // end of a post, 星河 filters, and small header behaviour.
-// The mouse only nudges what is already there: a slight parallax and a
-// magnet on the hero. The cursor itself is drawn by signal-cursor.js. None
-// of it runs for touch, and what moves stays still with reduced motion.
+// The mouse only nudges what is already there: brushing the Earth on the
+// hero turns it. The stars answer it in signal-starfield.js, and the cursor
+// itself is drawn by signal-cursor.js. None of it runs for touch, and what
+// moves stays still with reduced motion.
 (function() {
   'use strict';
 
@@ -252,6 +253,10 @@
 
     let painted = -1;
     return {
+      // Is this point (in canvas pixels) on the part of the globe that shows?
+      holds: (x, y) => y < base && Math.hypot(x - cx, y - cy) < R,
+      // Page seconds the globe turns in while its middle moves this far.
+      secondsFor: dx => dx / R / (Math.PI * 2) * TURN_SECONDS,
       // seconds: page time; the texture is repainted at most 20 times a
       // second, which is plenty for something this slow.
       // set: 0 to 1, how far the Earth has gone down behind the horizon.
@@ -489,6 +494,22 @@
     let height = 0;
     let particles = [];
     let earth = null;
+    // Brushing the mouse across the Earth turns it: it takes up part of the
+    // hand's speed, coasts, and settles back to its own slow turn.
+    const spin = { speed: 0, turned: 0, time: 0, x: 0, at: 0 };
+    const brush = event => {
+      const box = heroCanvas.getBoundingClientRect();
+      const x = event.clientX - box.left;
+      const now = performance.now();
+      const elapsed = (now - spin.at) / 1000;
+      const moved = x - spin.x;
+      spin.x = x;
+      spin.at = now;
+      if (!earth || scatter > 0.15 || elapsed <= 0 || elapsed > 0.1) return;
+      if (!earth.holds(x, event.clientY - box.top)) return;
+      const hand = clamp(earth.secondsFor(moved) / elapsed * 0.35, -40, 40);
+      spin.speed += (hand - spin.speed) * Math.min(1, elapsed / 0.09);
+    };
 
     const buildParticles = () => {
       [context, width, height] = fitCanvas(heroCanvas);
@@ -569,7 +590,12 @@
       const spread = reduceMotion ? 0 : scatter;
       // Earthset: scrolling down, the Earth goes down behind the horizon
       // while the two watchers and the rule stay where they are.
-      if (earth) earth.draw(context, reduceMotion ? 0 : T, 1, Math.min(1, Math.pow(spread, 1 / 1.6) * 1.7));
+      const dt = Math.min(0.05, Math.max(0, T - spin.time));
+      spin.time = T;
+      spin.turned += spin.speed * dt;
+      spin.speed *= Math.exp(-dt / 1.2);
+      if (Math.abs(spin.speed) < 0.05) spin.speed = 0;
+      if (earth) earth.draw(context, reduceMotion ? 0 : T + spin.turned, 1, Math.min(1, Math.pow(spread, 1 / 1.6) * 1.7));
       const box = heroCanvas.getBoundingClientRect();
       const px = magnet.x - box.left;
       const py = magnet.y - box.top;
@@ -614,6 +640,7 @@
         mouse.ty = event.clientY / window.innerHeight * 2 - 1;
         magnet.x = event.clientX;
         magnet.y = event.clientY;
+        brush(event);
       }, { passive: true });
       document.documentElement.addEventListener('mouseleave', () => {
         magnet.x = -1e4;
