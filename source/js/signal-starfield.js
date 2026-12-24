@@ -119,7 +119,30 @@
       context.lineTo(x, y + 4);
       context.stroke();
     });
+    drawPixel();
   }
+
+  // The NASA pixel (home page only): one star in the colour of the pixel I
+  // adopted, placed by signal.js beside the Earth. In the chart it is as
+  // dim as its colour; the mouse lights it red, never white.
+  let pixel = null;
+  const PIXEL = { color: '87, 51, 53', lit: '226, 132, 136', label: '#604907' };
+  function drawPixel() {
+    if (!pixel) return;
+    const x = pixel.x * drawnW / document.documentElement.clientWidth;
+    const y = pixel.y;
+    context.fillStyle = `rgb(${PIXEL.color})`;
+    context.fillRect(x - 1, y - 1, 2, 2);
+    stars.push({ x, y, alpha: 0.5, color: PIXEL.lit, glow: 0, pixel: true });
+  }
+  window.signalStarfield = {
+    pixel(x, y) {
+      pixel = { x, y };
+      // Redraw the chart, which places the pixel again.
+      drawnW = 0;
+      draw();
+    }
+  };
 
   draw();
   let timer = 0;
@@ -179,9 +202,9 @@
     layer.height = canvas.height;
     layer.style.height = canvas.style.height;
     light.setTransform(canvas.width / drawnW, 0, 0, canvas.width / drawnW, 0, 0);
-    const nodes = [];
+    const nodes = stars.filter(star => star.pixel);
     [...stars].sort((a, b) => b.alpha - a.alpha).forEach(star => {
-      if (star.alpha < 0.14) return;
+      if (star.alpha < 0.14 || star.pixel) return;
       if (nodes.every(node => Math.hypot(node.x - star.x, node.y - star.y) > 58)) nodes.push(star);
     });
     nodes.forEach(node => { node.node = true; });
@@ -271,6 +294,12 @@
         light.fillStyle = `rgba(${color}, ${(0.4 * glow).toFixed(3)})`;
         light.fillRect(x - arm, y - 0.5, arm * 2, 1);
         light.fillRect(x - 0.5, y - arm, 1, arm * 2);
+      }
+      // Lit, the pixel names itself.
+      if (star.pixel && glow > 0.3) {
+        light.font = '11px "JetBrains Mono", ui-monospace, monospace';
+        light.fillStyle = `rgba(${star.color}, ${(0.9 * (glow - 0.3) / 0.7).toFixed(3)})`;
+        light.fillText(PIXEL.label, x + 9, y - 7);
       }
     }
     if (busy) kick();

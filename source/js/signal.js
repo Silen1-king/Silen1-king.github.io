@@ -254,6 +254,8 @@
 
     let painted = -1;
     return {
+      // Where it sits, for what is placed around it (the NASA pixel).
+      cx, cy, R,
       // Is this point (in canvas pixels) on the part of the globe that shows?
       holds: (x, y) => y < base && Math.hypot(x - cx, y - cy) < R,
       // Page seconds the globe turns in while its middle moves this far.
@@ -524,10 +526,27 @@
       spin.speed += (hand - spin.speed) * Math.min(1, elapsed / 0.09);
     };
 
+    // The NASA pixel is one star of the sky, up and to the left of the
+    // Earth: drawn in the star chart (signal-starfield.js), with its button
+    // laid over it. Both are fixed, so it stays put as the Earth sets.
+    const pixelButton = $('[data-pixel-open]');
+    const placePixel = () => {
+      if (!pixelButton || !earth) return;
+      const top = heroCanvas.getBoundingClientRect().top + window.scrollY;
+      const angle = Math.PI * 1.2;
+      const x = Math.round(earth.cx + Math.cos(angle) * earth.R * 1.22) + 0.5;
+      const y = Math.round(top + earth.cy + Math.sin(angle) * earth.R * 1.22) + 0.5;
+      pixelButton.style.left = `${x}px`;
+      pixelButton.style.top = `${y}px`;
+      pixelButton.dataset.placed = '';
+      window.signalStarfield?.pixel(x, y);
+    };
+
     const buildParticles = () => {
       [context, width, height] = fitCanvas(heroCanvas);
       if (!width || !height) return;
       earth = buildEarth(width, height, Math.round(waveBase()));
+      placePixel();
       // No wordmark any more: the hero is the Earth and the two watchers.
       particles = [];
       if (!showWordmark) return;
@@ -703,7 +722,7 @@
     resizeHandlers.push(reduceMotion ? drawStill : buildParticles);
   }
 
-  /* ───── A pixel by the moon (scripts/signal-home.js) ───── */
+  /* ───── The NASA pixel's picture (scripts/signal-home.js) ───── */
   const pixelDialog = $('[data-pixel-dialog]');
   if (pixelDialog && typeof pixelDialog.showModal === 'function') {
     const openPixel = () => { if (!pixelDialog.open) pixelDialog.showModal(); };

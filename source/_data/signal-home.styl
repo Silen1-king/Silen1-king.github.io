@@ -534,23 +534,29 @@
     }
   }
 
-  /* ───── A pixel by the moon ─────
-     One star in the open sky just above the moon, in the colour of the pixel I
-     adopted in a NASA star map: dim red on the night, almost invisible.
-     Pointing at it names it; a click opens the picture. It leaves with the
-     moon (.signal-past-hero). */
+  /* ───── The NASA pixel ─────
+     One star of the sky, up and to the left of the Earth, in the colour of
+     the pixel I adopted in a NASA star map. The star itself is drawn in the
+     star chart (signal-starfield.js), where the mouse lights it red and it
+     names itself; this button lies over it, placed by signal.js, and opens
+     the picture. Where the sky does not answer the mouse (touch, reduced
+     motion) the button draws a small glow of its own so it can be found.
+     The button leaves with the hero (.signal-past-hero). */
   .signal-pixel {
     position: fixed;
-    top: calc(var(--moon-top) - 40px);
-    right: calc(var(--moon-right) + var(--moon-w) * .16);
     z-index: 2;
     width: 28px;
     height: 28px;
+    margin: -14px 0 0 -14px;
     padding: 0;
     border: 0;
     background: none;
     cursor: var(--cursor-pointer, pointer);
     transition: opacity var(--t-slow) var(--ease), visibility var(--t-slow);
+  }
+
+  .signal-pixel:not([data-placed]) {
+    visibility: hidden;
   }
 
   .signal-pixel::before {
@@ -562,14 +568,14 @@
     height: 3px;
     margin: -1.5px 0 0 -1.5px;
     background: var(--pixel);
-    box-shadow: 0 0 4px 1px var(--pixel);
-    transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+    box-shadow: 0 0 5px 1px var(--pixel);
+    opacity: 0;
   }
 
-  .signal-pixel:hover::before,
-  .signal-pixel:focus-visible::before {
-    transform: scale(1.6);
-    box-shadow: 0 0 8px 3px var(--pixel);
+  @media not ((hover: hover) and (pointer: fine)), (prefers-reduced-motion: reduce) {
+    .signal-pixel::before {
+      opacity: 1;
+    }
   }
 
   .signal-pixel:focus-visible {
@@ -584,8 +590,8 @@
 
   .signal-pixel-tip {
     position: absolute;
-    top: 50%;
-    right: calc(100% + 6px);
+    top: calc(100% + 2px);
+    left: 50%;
     padding: 5px 9px;
     border: 1px solid var(--line);
     background: var(--ink);
@@ -594,7 +600,7 @@
     white-space: nowrap;
     opacity: 0;
     pointer-events: none;
-    transform: translateY(-50%);
+    transform: translateX(-12px);
     transition: opacity var(--t-fast) var(--ease);
   }
 
@@ -643,11 +649,5 @@
     vertical-align: -.05em;
     background: var(--pixel);
     border: 1px solid var(--line-2);
-  }
-
-  @media (max-width: 767px) {
-    .signal-pixel {
-      top: calc(var(--moon-top) - 50px);
-    }
   }
 }
