@@ -277,3 +277,7 @@ fermat大定理、fermat小定理、中国剩余定理……
 ## 2026-12-25 13:22
 
 有时候感觉自己真的缺少一种魄力，不能快速地下定决心，总是犹犹豫豫
+
+## 2026-12-25 19:10
+
+<div class="diary-quote" style="width:max-content;max-width:100%;margin:1.4em auto .8em;font-size:1.12em;line-height:2.2;letter-spacing:.08em">喜欢本身就自带卑微属性，<br>那些清甜中泛着的酸楚，<br>如镣铐般挣脱不得。<div style="margin-top:1em;text-align:right;font-size:.8em;opacity:.6">——《任清风徐来》</div></div>
