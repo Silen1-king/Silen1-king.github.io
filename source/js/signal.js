@@ -791,22 +791,32 @@
       codexPager.innerHTML = pagerHtml(current, total);
     };
 
+    // A new realm or page starts at the top of the list, not wherever the
+    // old one was scrolled to. Only scroll when the list head is out of view
+    // (above the viewport or under the fixed header).
+    const toListTop = () => {
+      const head = $('#codex');
+      if (!head) return;
+      const covered = ($('.header')?.getBoundingClientRect().bottom || 0) + 8;
+      if (head.getBoundingClientRect().top < covered) {
+        head.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+    };
+
     filters.addEventListener('click', event => {
       const chip = event.target.closest('[data-realm-filter]');
       if (!chip) return;
       realm = chip.dataset.realmFilter;
       $$('[data-realm-filter]', filters).forEach(button => button.setAttribute('aria-pressed', String(button === chip)));
       show(1);
+      toListTop();
     });
 
     codexPager.addEventListener('click', event => {
       const button = event.target.closest('[data-codex-page]');
       if (!button) return;
       show(Number(button.dataset.codexPage));
-      const head = $('#codex');
-      if (head && head.getBoundingClientRect().top < 0) {
-        head.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
-      }
+      toListTop();
     });
   }
 
