@@ -6,7 +6,8 @@
  *
  * Books come from two places:
  *   - reading notes: any post with a `book:` block (see signal-books.js).
- *     Its spine opens the book's card, and the card links to the note.
+ *     Its spine leads straight to the note, which opens with the book's
+ *     cover and introduction.
  *   - source/_data/library.yml: books without a note yet (想读, or read
  *     before the blog). Same fields as a `book:` block, at the top level:
  *
@@ -18,9 +19,9 @@
  *
  * Shelves: 在读, 想读, 读完 (an empty shelf is left out). Each book is a spine
  * (height from its length, colour from its title); a 在读 spine carries a
- * ribbon and a gold line that rises with the progress. Spines are links to
- * #book-<n>; without script the :target card shows, with script
- * (source/js/signal-library.js) the card opens under its shelf.
+ * ribbon and a gold line that rises with the progress. A library.yml book
+ * gets a page of its own, /library/<slug>/ (`slug:`, else the title): cover,
+ * edition, introduction and the loan record.
  */
 
 const { bookOf } = require('./signal-books');
@@ -29,7 +30,7 @@ const LIBRARY = {
   path: 'library/index.html',
   title: '图书馆',
   subtitle: 'the library',
-  description: '我读过、在读和想读的书。每本书一格书脊，点开是它的借阅卡。'
+  description: '我读过、在读和想读的书。每本书一格书脊，抽出来就是它自己的一页。'
 };
 
 const SHELVES = [
@@ -78,7 +79,7 @@ function collect(posts, extra) {
     const book = bookOf({ book: entry, title: entry.title });
     if (titles.has(book.title)) return;
     titles.add(book.title);
-    books.push({ book, post: null, when: stamp(entry.finished || entry.started) });
+    books.push({ book, post: null, slug: entry.slug, when: stamp(entry.finished || entry.started) });
   });
   return books.sort((a, b) => b.when - a.when);
 }
@@ -98,18 +99,18 @@ function spineStyle(book) {
   return `--spine-h:${height}px;--spine-w:${width}px;--cloth:${CLOTH[h % CLOTH.length]};--read:${book.percent}%`;
 }
 
-function renderSpine(entry, id) {
+function renderSpine(entry, href) {
   const { book } = entry;
   const label = `《${book.title}》${book.author ? ` ${book.author}` : ''} · ${book.state}${amount(book) ? ` · ${amount(book)}` : ''}`;
-  return `<li><a class="spine is-${{ 在读: 'reading', 想读: 'wish', 读完: 'done' }[book.state]}" href="#${id}" style="${spineStyle(book)}" aria-controls="${id}" aria-label="${escapeHtml(label)}">
+  return `<li><a class="spine is-${{ 在读: 'reading', 想读: 'wish', 读完: 'done' }[book.state]}" href="${escapeHtml(href)}" style="${spineStyle(book)}" aria-label="${escapeHtml(label)}">
       ${book.state === '在读' ? '<span class="spine-ribbon" aria-hidden="true"></span>' : ''}
       <span class="spine-title">${escapeHtml(book.title)}</span>
       ${book.author ? `<span class="spine-author">${escapeHtml(book.author)}</span>` : ''}
     </a></li>`;
 }
 
-function renderCard(entry, id, urlFor) {
-  const { book, post } = entry;
+function renderBookPage(entry, urlFor) {
+  const { book } = entry;
   const byline = [book.author && `${book.author} 著`, book.translator && `${book.translator} 译`].filter(Boolean).join(' · ');
   const edition = [book.publisher, book.edition].filter(Boolean).join(' · ');
   const cover = book.cover
@@ -117,33 +118,32 @@ function renderCard(entry, id, urlFor) {
     : `<span class="loan-cover loan-cover-blank" style="--cloth:${CLOTH[hash(book.title) % CLOTH.length]}" aria-hidden="true"><span>${escapeHtml(book.title)}</span></span>`;
   // The loan record: when it was taken out and when it came back.
   const record = [
-    ['借出', book.started || '—'],
-    ['归还', book.done || (book.state === '在读' ? '在读中' : '—')],
-    ['进度', amount(book) || (book.finished ? '读完' : '未开始')]
-  ].map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`).join('');
-  const link = post
-    ? `<a class="loan-note" href="${escapeHtml(urlFor(post.path))}">读书笔记<span aria-hidden="true"> →</span></a>`
-    : '<span class="loan-note is-empty">还没有写笔记</span>';
-  return `<article class="loan-card" id="${id}" tabindex="-1" aria-label="《${escapeHtml(book.title)}》">
+    ['借出', book.started],
+    ['归还', book.done || (book.state === '在读' ? '在读中' : '')],
+    ['进度', amount(book) || '未开始']
+  ].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`).join('');
+  return `<article class="loan-card is-page">
       ${cover}
       <div class="loan-text">
         <p class="loan-state">${book.state}</p>
-        <h3 class="loan-title">${escapeHtml(book.title)}${book.original ? ` <span>${escapeHtml(book.original)}</span>` : ''}</h3>
         ${byline ? `<p class="loan-meta">${escapeHtml(byline)}</p>` : ''}
         ${edition ? `<p class="loan-meta">${escapeHtml(edition)}</p>` : ''}
         ${book.intro ? `<p class="loan-intro">${escapeHtml(book.intro)}</p>` : ''}
         <span class="loan-bar" role="progressbar" aria-label="阅读进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${book.percent}"><span style="width:${book.percent}%"></span></span>
         <dl class="loan-record">${record}</dl>
-        ${link}
       </div>
-      <a class="loan-close" href="#library" aria-label="合上">×</a>
-    </article>`;
+    </article>
+    <p class="loan-back"><a href="${escapeHtml(urlFor('library/'))}"><span aria-hidden="true">← </span>回到图书馆</a></p>`;
+}
+
+function slugOf(entry) {
+  const raw = entry.slug || entry.book.title;
+  return String(raw).trim().replace(/[\s/\\?#%]+/g, '-');
 }
 
 function renderLibrary(books, urlFor) {
   if (!books.length) return '<p class="friends-empty">书架还空着。</p>';
   const count = state => books.filter(entry => entry.book.state === state).length;
-  const ids = new Map(books.map((entry, index) => [entry, `book-${index + 1}`]));
   const stats = [['藏书', books.length], ...SHELVES.map(({ state }) => [state, count(state)])]
     .map(([k, v]) => `<span><b>${v}</b>${k}</span>`).join('');
   const shelves = SHELVES.map(({ state, en }) => {
@@ -151,9 +151,8 @@ function renderLibrary(books, urlFor) {
     if (!row.length) return '';
     return `<section class="library-shelf" aria-label="${state}">
     <h2>${state}<small>${en}</small></h2>
-    <ul class="shelf-row-spines">${row.map(entry => renderSpine(entry, ids.get(entry))).join('')}</ul>
+    <ul class="shelf-row-spines">${row.map(entry => renderSpine(entry, urlFor(entry.post ? entry.post.path : `library/${slugOf(entry)}/`))).join('')}</ul>
     <div class="shelf-plank" aria-hidden="true"></div>
-    <div class="shelf-cards">${row.map(entry => renderCard(entry, ids.get(entry), urlFor)).join('')}</div>
   </section>`;
   }).join('\n');
   return `<div class="library" id="library">
@@ -162,21 +161,26 @@ function renderLibrary(books, urlFor) {
 </div>`;
 }
 
+function page(path, data) {
+  return { path, layout: 'page', data: Object.assign({ type: 'library', comments: false, toc: { enable: false } }, data) };
+}
+
 hexo.extend.generator.register('library', function generateLibrary(locals) {
   const root = String(hexo.config.root || '/').replace(/\/?$/, '/');
   const urlFor = path => root + String(path).replace(/^\//, '');
   const books = collect(locals.posts, locals.data && locals.data.library);
-  return {
-    path: LIBRARY.path,
-    layout: 'page',
-    data: {
-      title: LIBRARY.title,
-      subtitle: LIBRARY.subtitle,
-      description: LIBRARY.description,
-      type: 'library',
-      comments: false,
-      content: renderLibrary(books, urlFor),
-      toc: { enable: false }
-    }
-  };
+  const seen = new Set();
+  books.filter(entry => !entry.post).forEach(entry => {
+    const slug = slugOf(entry);
+    if (seen.has(slug)) throw new Error(`图书馆里有两本书的地址都是 library/${slug}/，给其中一本写个 slug`);
+    seen.add(slug);
+  });
+  return [
+    page(LIBRARY.path, { title: LIBRARY.title, subtitle: LIBRARY.subtitle, description: LIBRARY.description, content: renderLibrary(books, urlFor) }),
+    ...books.filter(entry => !entry.post).map(entry => page(`library/${slugOf(entry)}/index.html`, {
+      title: `《${entry.book.title}》`,
+      subtitle: entry.book.original || 'from the library',
+      content: renderBookPage(entry, urlFor)
+    }))
+  ];
 });

@@ -9,16 +9,4 @@
 #   chapters: 20            # 读到一半可以写 chapters + chapter，或 pages + read，或 progress: 35
 #   chapter: 6
 #   intro: 一句话介绍
-# 《掌控习惯》旧笔记 2026-12-29 删了重写，新笔记发布前先放在这里（发布后删掉这一项，笔记会自动上架）。
-- title: 掌控习惯
-  author: 詹姆斯·克利尔
-  chapters: 20
-  chapter: 20
-  finished: 2026-12-29
-  started: 2026-11-12
-  cover: /images/books/atomic-habits.jpg
-  original: Atomic Habits
-  translator: 迟东晨
-  publisher: 北京联合出版公司
-  edition: 全新修订纪念版
-  intro: 讲怎样养成好习惯、戒掉坏习惯。作者把每个习惯拆成提示、渴求、反应、奖励四步，再给出行为转变的四大定律。
+[]

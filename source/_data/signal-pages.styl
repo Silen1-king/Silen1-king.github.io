@@ -1109,8 +1109,8 @@
   }
 }
 
-// 图书馆 /library/ (scripts/signal-library.js, source/js/signal-library.js):
-// shelves of spines on a thin plank; a spine opens its loan card below.
+// 图书馆 /library/ (scripts/signal-library.js): shelves of spines on a thin
+// plank; each spine leads to the book's own page, a loan card at page size.
 @css {
   .post-body .library {
     margin-top: 4px;
@@ -1253,12 +1253,6 @@
     transform: translateY(-8px);
   }
 
-  .post-body .spine[aria-expanded="true"] {
-    border-color: rgba(214, 199, 169, .55);
-    color: var(--fg);
-    transform: translateY(-16px);
-  }
-
   .shelf-plank {
     position: relative;
     height: 3px;
@@ -1273,34 +1267,22 @@
     content: "";
   }
 
-  /* The loan card. Hidden until its spine is chosen (or #book-n is the
-     target, when the script has not run). */
+  /* A book's own page: cover on the left, the loan card's text beside it. */
   .post-body .loan-card {
-    position: relative;
-    display: none;
-    grid-template-columns: 120px minmax(0, 1fr);
-    gap: 26px;
-    margin: 26px 0 0;
-    padding: 24px 26px;
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+    margin: 8px 0 0;
+    padding: 34px 36px;
     border: 1px solid var(--line-2);
     border-radius: 4px;
-    background: rgba(12, 16, 24, .86);
-    outline: 0;
-  }
-
-  .post-body .library:not(.is-scripted) .loan-card:target,
-  .post-body .loan-card.is-open {
-    display: grid;
-    animation: loan-open var(--t-slow) var(--ease);
-  }
-
-  @keyframes loan-open {
-    from { opacity: 0; transform: translateY(-8px); }
+    background: rgba(12, 16, 24, .72);
   }
 
   .post-body .loan-cover {
     display: block;
-    width: 120px;
+    width: 100%;
     aspect-ratio: 2 / 3;
     margin: 0 !important;
     border-radius: 2px;
@@ -1320,7 +1302,7 @@
   .loan-cover-blank span {
     writing-mode: vertical-rl;
     color: var(--gold);
-    font: 600 16px var(--f-cn-display);
+    font: 600 24px var(--f-cn-display);
     letter-spacing: .2em;
   }
 
@@ -1332,25 +1314,6 @@
     color: var(--gold);
     font: 11px var(--f-mono);
     letter-spacing: .2em;
-  }
-
-  .post-body .loan-title {
-    margin: 6px 0 8px;
-    padding: 0;
-    border: 0;
-    color: var(--fg);
-    font: 600 22px/1.35 var(--f-cn-display);
-  }
-
-  .post-body .loan-title::before,
-  .post-body .loan-title::after {
-    display: none;
-  }
-
-  .loan-title span {
-    margin-left: 6px;
-    color: var(--mute);
-    font: italic 400 16px var(--f-poem);
   }
 
   .post-body .loan-meta {
@@ -1382,7 +1345,7 @@
   /* The stamped record on the back of a library card. */
   .post-body .loan-record {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     margin: 16px 0 18px;
     border: 1px dashed var(--line-2);
   }
@@ -1408,48 +1371,29 @@
     font: 13px var(--f-mono);
   }
 
-  .post-body .loan-note {
+  .post-body .loan-back {
+    margin: 28px 0 0;
+  }
+
+  .post-body .loan-back a {
     border: 0;
+    color: var(--mute);
+    font-size: 14px;
+  }
+
+  .post-body .loan-back a:hover {
     color: var(--gold);
-    font-size: 15px;
-  }
-
-  .post-body .loan-note:hover {
-    color: #fff;
-  }
-
-  .loan-note.is-empty {
-    color: var(--mute);
-    font-size: 13px;
-  }
-
-  .post-body .loan-close {
-    position: absolute;
-    top: 10px;
-    right: 14px;
-    border: 0;
-    color: var(--mute);
-    font-size: 20px;
-    line-height: 1;
-  }
-
-  .post-body .loan-close:hover {
-    color: var(--fg);
   }
 
   @media (max-width: 567px) {
     .post-body .loan-card {
-      grid-template-columns: 84px minmax(0, 1fr);
-      gap: 16px;
-      padding: 20px 16px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      padding: 24px 20px;
     }
 
     .post-body .loan-cover {
-      width: 84px;
-    }
-
-    .post-body .loan-title {
-      font-size: 19px;
+      width: 140px;
     }
 
     .post-body .loan-record {
@@ -1463,10 +1407,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .post-body .spine,
-    .post-body .loan-card {
+    .post-body .spine {
       transition: none;
-      animation: none;
     }
   }
 }

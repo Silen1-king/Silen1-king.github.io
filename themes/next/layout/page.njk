@@ -44,7 +44,7 @@
       {### END PAGE BODY ###}
       {#####################}
     </div>
-    {%- include '_partials/page/breadcrumb.njk' -%}
+    {%- if page.type !== 'library' %}{%- include '_partials/page/breadcrumb.njk' -%}{%- endif %}
     {######################}
     {### END PAGE BLOCK ###}
     {######################}
