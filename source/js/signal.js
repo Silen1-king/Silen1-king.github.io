@@ -731,15 +731,6 @@
     pixelDialog.addEventListener('click', event => {
       if (event.target === pixelDialog) pixelDialog.close();
     });
-    // 星槎 links to /#pixel: open it once the intro, if any, has finished.
-    if (location.hash === '#pixel') {
-      if (document.documentElement.classList.contains('blog-intro-pending')) {
-        window.addEventListener('blog-intro:end', openPixel, { once: true });
-      } else {
-        openPixel();
-      }
-    }
-    window.addEventListener('hashchange', () => { if (location.hash === '#pixel') openPixel(); });
   }
 
   /* ───── 札记: realm filter chips (only rendered for 2+ realms) ───── */

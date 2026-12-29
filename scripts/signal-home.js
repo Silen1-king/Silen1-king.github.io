@@ -128,9 +128,9 @@ function renderSelf(self) {
         </div>`;
 }
 
-// A star by the moon in the colour of the one pixel I adopted in a NASA
-// star map. Almost invisible until found: pointing at it names it, a click
-// opens the picture (signal.js). /#pixel opens it straight away (星槎).
+// A star beside the Earth in the colour of the one pixel I adopted in a
+// NASA star map. Almost invisible until found: the mouse lights it and
+// names it, a click opens the picture (signal.js). Only the star leads here.
 const PIXEL = {
   id: '604907',
   coords: '31527, 15606',
