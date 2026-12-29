@@ -78,7 +78,8 @@ function bookOf(post) {
     publisher: String(book.publisher || ''),
     edition: String(book.edition || ''),
     intro: String(book.intro || ''),
-    state: finished ? '读完' : percent > 0 ? '在读' : '想读'
+    // A book with a start date is being read, even before chapter 1 is done.
+    state: finished ? '读完' : percent > 0 || book.started ? '在读' : '想读'
   };
 }
 
