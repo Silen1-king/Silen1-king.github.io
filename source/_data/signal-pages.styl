@@ -1412,3 +1412,600 @@
     }
   }
 }
+
+// 画室 /gallery/ (scripts/signal-gallery.js): ink on paper becomes light on
+// the night sky; the lamp (a checkbox) or the pointer brings the paper back.
+@css {
+  .ink {
+    position: relative;
+    display: block;
+    aspect-ratio: var(--ar);
+  }
+
+  .post-body .ink img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0 !important;
+    border: 0;
+    border-radius: 0;
+    object-fit: contain;
+  }
+
+  /* Light on a transparent ground (tools/gallery-light.py); no box, no filter. */
+  .post-body .ink .ink-light {
+    filter: none;
+  }
+
+  .post-body .ink .ink-paper {
+    filter: none;
+    opacity: 0;
+    transition: opacity var(--t-slow) var(--ease);
+  }
+
+  .lamp-input:checked ~ .gallery-year .ink-paper,
+  .lamp-input:checked ~ .painting-main .ink-paper,
+  .hung:hover .ink-paper,
+  .hung:focus-visible .ink-paper,
+  .mini:hover .ink-paper,
+  .mini:focus-visible .ink-paper,
+  .mini[aria-current] .ink-paper {
+    opacity: 1 !important;
+  }
+
+  /* The lamp. */
+  .lamp-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .lamp {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    color: var(--silver);
+    font: 14px/1.5 var(--f-body);
+    cursor: var(--cursor-pointer, pointer);
+    transition: color var(--t-fast) var(--ease);
+  }
+
+  .lamp::before {
+    width: 7px;
+    height: 7px;
+    margin-right: 9px;
+    border: 1px solid var(--gold);
+    border-radius: 50%;
+    content: "";
+    transition: background var(--t-fast) var(--ease);
+  }
+
+  .lamp:hover {
+    color: var(--fg);
+  }
+
+  .lamp-on,
+  .lamp-input:checked ~ * .lamp-off {
+    display: none;
+  }
+
+  .lamp-input:checked ~ * .lamp-on {
+    display: inline;
+  }
+
+  .lamp-input:checked ~ * .lamp::before {
+    background: var(--gold);
+  }
+
+  .lamp-input:focus-visible ~ * .lamp {
+    outline: 2px solid var(--silver);
+    outline-offset: 4px;
+  }
+
+  /* The wall: rows of one height, however wide each painting is. */
+  .gallery-year-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0 0 28px;
+  }
+
+  .post-body .gallery-year-head h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--fg);
+    font: 900 34px/1 var(--f-display);
+  }
+
+  .post-body .gallery-year-head h2::before,
+  .post-body .gallery-year-head h2::after,
+  .post-body .gallery-kept h2::before,
+  .post-body .gallery-kept h2::after {
+    display: none;
+  }
+
+  .post-body .gallery-year + .gallery-year,
+  .post-body .gallery-kept {
+    margin-top: 88px;
+  }
+
+  .post-body .wall {
+    --row: 285px;
+    --gap: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 44px var(--gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .post-body .wall li {
+    flex: var(--ar) 1 calc(var(--ar) * var(--row));
+    max-width: calc(var(--ar) * var(--row) * 1.62);
+    margin: 0;
+  }
+
+  .post-body .hung,
+  .post-body .mini {
+    display: block;
+    border: 0;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .hung-title,
+  .hung-en {
+    display: block;
+  }
+
+  .hung-title {
+    margin-top: 14px;
+    color: var(--text);
+    font: 700 16px/1.5 var(--f-cn-display);
+    transition: color var(--t-fast) var(--ease);
+  }
+
+  .hung-en {
+    color: var(--mute);
+    font: italic 500 16px/1.3 var(--f-poem);
+  }
+
+  .hung:hover .hung-title {
+    color: var(--fg);
+  }
+
+  /* 藏室: other people's paintings, as they are. */
+  .post-body .gallery-kept h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--fg);
+    font: 700 26px/1.4 var(--f-cn-display);
+  }
+
+  .gallery-kept h2 small {
+    color: var(--mute);
+    font: italic 500 18px var(--f-poem);
+  }
+
+  .post-body .gallery-kept-lede {
+    margin: 8px 0 32px;
+    color: var(--mute);
+    font-size: 15px;
+  }
+
+  .post-body .gallery-kept ul {
+    display: grid;
+    gap: 48px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .post-body .kept {
+    display: flex;
+    align-items: flex-end;
+    gap: 40px;
+    margin: 0;
+  }
+
+  .post-body .kept-pic {
+    flex: none;
+    border: 0;
+  }
+
+  .post-body .kept-pic img {
+    display: block;
+    width: 210px;
+    margin: 0 !important;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .post-body .kept-text p,
+  .post-body .kept-text h3 {
+    margin: 0;
+    padding: 0;
+    color: var(--mute);
+    font: 14px/1.9 var(--f-body);
+  }
+
+  .post-body .kept-text h3 {
+    color: var(--fg);
+    font: 700 17px/1.8 var(--f-cn-display);
+  }
+
+  .post-body .kept-text h3::before {
+    display: none;
+  }
+
+  .post-body .kept-text .kept-note {
+    margin-bottom: 20px;
+    color: var(--fg);
+    font: 700 30px/1.4 var(--f-cn-display);
+  }
+
+  .post-body .gallery-colophon {
+    margin: 88px 0 0;
+    color: var(--mute);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  /* One painting: the picture under the lamp, its label at the foot of it. */
+  .painting-main {
+    display: flex;
+    align-items: flex-end;
+    gap: 48px;
+  }
+
+  .post-body .painting-pic {
+    flex: 0 1 min(660px, calc(76vh * var(--ar)));
+    min-width: 0;
+    margin: 0 !important;
+  }
+
+  .painting-label {
+    flex: 1 0 200px;
+  }
+
+  .post-body .painting h1,
+  .post-body .screening h1 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--fg);
+    font: 900 clamp(34px, 4.4vw, 52px)/1.2 var(--f-cn-display);
+    letter-spacing: .04em;
+  }
+
+  .post-body .painting-en,
+  .post-body .screening-en {
+    margin: 8px 0 0;
+    color: var(--mute);
+    font: italic 500 22px/1.3 var(--f-poem);
+  }
+
+  .post-body .painting-note {
+    margin: 24px 0 0;
+    font-size: 16px;
+    line-height: 1.9;
+  }
+
+  .post-body .painting-facts {
+    margin: 28px 0 14px;
+    color: var(--mute);
+    font: 13px/1.9 var(--f-mono);
+  }
+
+  /* The whole wall in miniature, this one lit. */
+  .painting-wall {
+    margin-top: 72px;
+  }
+
+  .post-body .painting-wall ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .post-body .painting-wall li {
+    width: calc(var(--ar) * 60px);
+    margin: 0;
+  }
+
+  @media (max-width: 767px) {
+    .gallery-year-head {
+      margin: 28px 0 22px;
+    }
+
+    .post-body .wall {
+      --row: 136px;
+      --gap: 16px;
+      row-gap: 30px;
+    }
+
+    .hung-title {
+      margin-top: 8px;
+      font-size: 15px;
+    }
+
+    .hung-en {
+      font-size: 15px;
+    }
+
+    .post-body .kept {
+      align-items: flex-end;
+      gap: 20px;
+    }
+
+    .post-body .kept-pic img {
+      width: 132px;
+    }
+
+    .post-body .kept-text .kept-note {
+      margin-bottom: 12px;
+      font-size: 24px;
+    }
+
+    .painting-main {
+      display: block;
+    }
+
+    .post-body .painting-pic {
+      width: min(100%, calc(70vh * var(--ar)));
+    }
+
+    .painting-label {
+      padding-top: 24px;
+    }
+
+    .painting-wall {
+      margin-top: 48px;
+    }
+
+    .post-body .painting-wall li {
+      width: calc(var(--ar) * 48px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .post-body .ink .ink-paper {
+      transition: none;
+    }
+  }
+}
+
+// 残影 /afterimage/ (scripts/signal-afterimage.js): star trails in each
+// work's colours (source/js/signal-trails.js).
+@css {
+  .post-body .exposures {
+    margin: -40px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .post-body .exposures li {
+    margin: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .post-body .exposure {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    min-height: 340px;
+    padding: 40px 0 36px;
+    overflow: hidden;
+    border: 0;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .exposure > span {
+    position: relative;
+  }
+
+  .trails {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .exposure .trails {
+    top: 0;
+    right: 0;
+    width: 78%;
+    height: 100%;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 44%, #000 84%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 44%, #000 84%, transparent);
+  }
+
+  .exposure-kind,
+  .post-body .screening-kind {
+    color: var(--mute);
+    font: 14px/1.6 var(--f-body);
+  }
+
+  .exposure-title {
+    margin-top: 4px;
+    color: var(--fg);
+    font: 700 clamp(26px, 3.4vw, 38px)/1.3 var(--f-cn-display);
+  }
+
+  .exposure-en {
+    margin-top: 4px;
+    color: var(--mute);
+    font: italic 500 20px/1.3 var(--f-poem);
+  }
+
+  .exposure-line {
+    margin-top: 18px;
+    color: var(--text);
+    font: 700 17px/1.7 var(--f-cn-display);
+  }
+
+  .exposure-meta {
+    margin-top: 18px;
+    color: var(--mute);
+    font: 13px/1.8 var(--f-mono);
+  }
+
+  /* One work: its sky spans the window behind the title. */
+  .screening {
+    position: relative;
+  }
+
+  .screening .trails {
+    top: -140px;
+    left: 50%;
+    width: 100vw;
+    height: calc(140px + min(64vh, 600px));
+    transform: translateX(-50%);
+    -webkit-mask-image: linear-gradient(#000 62%, transparent);
+    mask-image: linear-gradient(#000 62%, transparent);
+  }
+
+  .screening-head {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: min(56vh, 520px);
+  }
+
+  .post-body .screening-kind {
+    margin: 0 0 6px;
+  }
+
+  .post-body .screening h1 {
+    font-size: clamp(36px, 6vw, 68px);
+  }
+
+  .screening-head::after {
+    display: block;
+    height: 11px;
+    margin-top: 32px;
+    background: var(--star-mark), var(--star-rule) center / 100% 1px no-repeat;
+    content: "";
+  }
+
+  .screening-body {
+    position: relative;
+    margin-top: 48px;
+  }
+
+  .screening-body.is-tall {
+    display: flex;
+    align-items: flex-end;
+    gap: 48px;
+  }
+
+  .post-body .keepsake {
+    margin: 0 !important;
+  }
+
+  .is-tall .keepsake {
+    flex: 0 1 340px;
+  }
+
+  .post-body .keepsake img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0 !important;
+    border: 0;
+    border-radius: 2px;
+    filter: none;
+  }
+
+  /* NexT sets figure captions bold, centred and pulled up by 15px. */
+  .post-body .keepsake figcaption {
+    margin: 0 !important;
+    padding-top: 12px;
+    color: var(--mute) !important;
+    font: 400 12px/1.7 var(--f-mono) !important;
+    text-align: left !important;
+  }
+
+  .screening-body:not(.is-tall) .screening-text {
+    margin-top: 40px;
+  }
+
+  .post-body .screening-line {
+    margin: 0 0 20px;
+    color: var(--fg);
+    font: 700 28px/1.6 var(--f-cn-display);
+  }
+
+  .post-body .screening-note {
+    margin: 0 0 24px;
+  }
+
+  .post-body .screening-facts {
+    margin: 0;
+    color: var(--mute);
+    font: 13px/1.9 var(--f-mono);
+  }
+
+  .post-body .screening-link {
+    margin: 10px 0 0;
+    font-size: 15px;
+  }
+
+  .screening .post-nav {
+    margin-top: 72px;
+  }
+
+  .screening .post-nav-item {
+    margin: 0;
+    padding: 0;
+  }
+
+  .screening .post-nav-item a {
+    padding-inline: 0;
+  }
+
+  @media (max-width: 767px) {
+    .post-body .exposures {
+      margin-top: 8px;
+    }
+
+    .post-body .exposure {
+      min-height: 300px;
+      padding: 28px 0;
+    }
+
+    .exposure .trails {
+      width: 100%;
+      -webkit-mask-image: linear-gradient(#000 30%, rgba(0, 0, 0, .28) 78%);
+      mask-image: linear-gradient(#000 30%, rgba(0, 0, 0, .28) 78%);
+    }
+
+    .screening-body.is-tall {
+      display: block;
+    }
+
+    .is-tall .keepsake {
+      width: min(280px, 78%);
+    }
+
+    .screening-body.is-tall .screening-text {
+      margin-top: 28px;
+    }
+  }
+}

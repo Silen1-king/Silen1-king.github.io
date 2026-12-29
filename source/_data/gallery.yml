@@ -1,0 +1,110 @@
+# 画室 /gallery/（scripts/signal-gallery.js）：我自己的画，页面上按年份分，新的在前。
+# 图片放在 source/images/gallery/<id>.webp（长边 2000 以内），再运行 python3 tools/gallery-light.py <id>，
+# 生成小图 <id>-thumb.webp 和关灯时的光 <id>-light.webp。
+# 只显示年份，不显示完整日期。
+#
+# - id: smoking            # 网址 /gallery/smoking/
+#   title: 吸烟
+#   title_en: Smoking
+#   date: 2026-11-01       # 用来排序和显示年份
+#   width: 1080            # 大图的宽高（像素）
+#   height: 1080
+#   canvas: 1080 × 1080 px # 原画布尺寸（可选）
+#   note: 一句话（可选）
+works:
+  - id: smoking
+    title: 吸烟
+    title_en: Smoking
+    date: 2026-11-01
+    width: 1080
+    height: 1080
+    canvas: 1080 × 1080 px
+  - id: bird
+    title: 鸟
+    title_en: Swallow
+    date: 2026-11-02
+    width: 1080
+    height: 1080
+    canvas: 1080 × 1080 px
+  - id: bamboo
+    title: 竹
+    title_en: Bamboo I
+    date: 2026-11-02
+    width: 1080
+    height: 1080
+    canvas: 1080 × 1080 px
+  - id: bamboo-2
+    title: 竹
+    title_en: Bamboo II
+    date: 2026-11-02
+    width: 1080
+    height: 1080
+    canvas: 1080 × 1080 px
+  - id: orchid
+    title: 兰花
+    title_en: Orchid
+    date: 2026-11-02
+    width: 1080
+    height: 1080
+    canvas: 1080 × 1080 px
+  - id: mountain
+    title: 山
+    title_en: Mountains
+    date: 2026-11-03
+    width: 611
+    height: 723
+    canvas: 611 × 723 px
+  - id: spring
+    title: 春天
+    title_en: Spring
+    date: 2026-11-03
+    width: 836
+    height: 2000
+    canvas: 1079 × 2580 px
+  - id: meow
+    title: 喵
+    title_en: Meow
+    date: 2026-11-16
+    width: 1128
+    height: 1128
+    canvas: 1128 × 1128 px
+  - id: kitten
+    title: 小猫
+    title_en: Kitten
+    date: 2026-11-16
+    width: 2000
+    height: 2000
+    canvas: 2048 × 2048 px
+  - id: nailong
+    title: 奶龙
+    title_en: Nailong
+    date: 2026-11-16
+    width: 2000
+    height: 2000
+    canvas: 2048 × 2048 px
+  - id: towering-tree
+    title: 苍天大树
+    title_en: Towering Tree
+    date: 2026-12-01
+    width: 1080
+    height: 818
+    canvas: 1080 × 818 px
+
+# 藏室：我欣赏的别人的画。rights: link（只放链接）| preview（短边约 300 像素的小图，source/images/gallery/collection/<id>.webp）
+#   | public-domain | cc0 | cc-by | permission（这几种才能放大图）。
+collection:
+  - id: qi-baishi-shrimps
+    title: 虾
+    title_en: Shrimps
+    artist: 齐白石
+    artist_en: Qi Baishi
+    life: "1864–1957"
+    date: "20 世纪上半叶"
+    medium: 立轴，纸本水墨
+    size: 67.6 × 34.7 cm
+    holder: 克利夫兰艺术博物馆
+    holder_en: The Cleveland Museum of Art
+    url: "https://www.clevelandart.org/art/1954.781"
+    rights: preview
+    note: "久仰。"
+    added: 2026-11-02

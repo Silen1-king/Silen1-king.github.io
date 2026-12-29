@@ -10,7 +10,7 @@
   {%- if page.description %}
     <div class="post-description">{{ page.description }}</div>
   {%- endif %}
-  {%- if page.type !== 'library' %}{%- include '_partials/page/breadcrumb.njk' -%}{%- endif %}
+  {%- if not (page.type in ['library', 'gallery', 'afterimage']) %}{%- include '_partials/page/breadcrumb.njk' -%}{%- endif %}
 </div>
 
 </header>

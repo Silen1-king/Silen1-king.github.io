@@ -44,7 +44,7 @@
       {### END PAGE BODY ###}
       {#####################}
     </div>
-    {%- if page.type !== 'library' %}{%- include '_partials/page/breadcrumb.njk' -%}{%- endif %}
+    {%- if not (page.type in ['library', 'gallery', 'afterimage']) %}{%- include '_partials/page/breadcrumb.njk' -%}{%- endif %}
     {######################}
     {### END PAGE BLOCK ###}
     {######################}

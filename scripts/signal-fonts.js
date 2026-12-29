@@ -37,7 +37,7 @@ const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 // Everything that is set in Noto Serif SC: headings, plus the elements the
 // SIGNAL styles give the display font without a heading tag.
 const HEADING = /<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi;
-const TITLED = /<(\w+)\b[^>]*class="[^"]*\b(?:post-title|signal-h2)\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/gi;
+const TITLED = /<(\w+)\b[^>]*class="[^"]*\b(?:post-title|signal-h2|hung-title|kept-note|exposure-title|exposure-line|screening-line)\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/gi;
 // Always included: ASCII (titles mix in Latin words) and CJK punctuation.
 const BASE_CHARS = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('')
   + '，。、：；！？「」『』（）《》〈〉【】—…·‘’“”';

@@ -1,0 +1,59 @@
+# 残影 /afterimage/（scripts/signal-afterimage.js）：我真正看过的电影、剧集、动画与纪录片。
+# 不放海报（避开版权），每部作品用三个颜色记住它：palette 是它留在脑子里的「色谱」，
+# 前两个画成星轨（source/js/signal-trails.js），第三个是底色，留作记录。
+#
+# - id: edgerunners                 # 网址 /afterimage/edgerunners/
+#   type: animation                 # film 电影 | series 剧集 | animation 动画 | documentary 纪录（一部只属于一类）
+#   title: 赛博朋克：边缘行者
+#   title_en: Cyberpunk: Edgerunners
+#   year: 2022
+#   meta: Studio Trigger · Season 1 · 10 episodes
+#   palette: ['#f4e41e', '#3db7e0', '#04060c']
+#   seen: 2025-12-21                # 哪天看的（可选）
+#   still:                          # 一张图（可选），放在 source/images/afterimage/
+#     kind: ticket                  # ticket 票根（自己拍的）| frame 剧照（宽 1200 以内的低清图，写 credit）
+#     src: edgerunners.webp
+#     width: 1200
+#     height: 598
+#     alt: 图片说明
+#     caption: 图下的一行字（可选）
+#     credit: 版权方（剧照必填）
+#   line: 一句话（可选，留空不显示）
+#   note: 感想（可选，留空不显示）
+#   link: https://www.imdb.com/title/...
+works:
+  - id: avatar-fire-and-ash
+    type: film
+    title: 阿凡达：火与烬
+    title_en: 'Avatar: Fire and Ash'
+    year: 2025
+    meta: James Cameron · IMAX 3D
+    palette: ['#ff5a1f', '#2a8ea0', '#1a0c08']
+    seen: '2025-12-21'
+    still:
+      kind: ticket
+      src: avatar-fire-and-ash.webp
+      width: 860
+      height: 1289
+      alt: 《阿凡达：火与烬》IMAX 3D 电影票根：2025 年 12 月 21 日 15:55，1 号 IMAX 厅，7 排 13 座
+      caption: 2025.12.21 15:55 · IMAX 3D · 7排13座
+    line: ''
+    note: ''
+    link: https://www.imdb.com/title/tt1757678/
+  - id: edgerunners
+    type: animation
+    title: 赛博朋克：边缘行者
+    title_en: 'Cyberpunk: Edgerunners'
+    year: 2022
+    meta: Studio Trigger · Season 1 · 10 episodes
+    palette: ['#f4e41e', '#3db7e0', '#04060c']
+    still:
+      kind: frame
+      src: edgerunners.webp
+      width: 1200
+      height: 598
+      alt: 《赛博朋克：边缘行者》画面：大卫和露西背对镜头坐在月面上，望着地球
+      credit: © CD PROJEKT RED · Studio Trigger / Netflix
+    line: 追逐、陪伴、遗憾
+    note: ''
+    link: https://www.imdb.com/title/tt12590266/
