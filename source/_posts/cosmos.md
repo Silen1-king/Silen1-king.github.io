@@ -1,6 +1,7 @@
 ---
 title: 《宇宙》
 date: 2026-12-29 23:12:28
+updated: 2026-12-29 23:20:20
 description: 一本介绍宇宙的书籍，竟然会从研究生物的起源开始。
 tags: [cosmos]
 categories: [读书]
@@ -11,7 +12,8 @@ book:
   chapter: 4.5      # 读到第几章，可以写小数，比如 1.5
   started: 2026-12-26
   finished:         # 读完那天写日期
-  original: Cosmos
+  cover: /images/books/cosmos.jpg
+  original: COSMOS
   translator: 虞北冥
   publisher: 上海科学技术文献出版社
   edition: 2021 年 6 月版
