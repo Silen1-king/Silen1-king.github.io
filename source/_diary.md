@@ -281,3 +281,7 @@ fermat大定理、fermat小定理、中国剩余定理……
 ## 2026-12-25 19:10
 
 <div class="diary-quote" style="width:max-content;max-width:100%;margin:1.4em auto .8em;font-size:1.12em;line-height:2.2;letter-spacing:.08em">喜欢本身就自带卑微属性，<br>那些清甜中泛着的酸楚，<br>如镣铐般挣脱不得。<div style="margin-top:1em;text-align:right;font-size:.8em;opacity:.6">——《任清风徐来》</div></div>
+
+## 2026-12-30 00:14
+
+做好自己。不存在一个绝对理性绝对完美的人，允许自己犯错误，并学会弥补。接受自己得不到结果，接受一个人。请记住，越来之不易的东西，越珍贵
