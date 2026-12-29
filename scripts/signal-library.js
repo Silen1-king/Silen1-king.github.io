@@ -22,6 +22,10 @@
  * ribbon and a gold line that rises with the progress. A library.yml book
  * gets a page of its own, /library/<slug>/ (`slug:`, else the title): cover,
  * edition, introduction and the loan record.
+ *
+ * Books only show through 星槎: the home list, /archives/, search, the feed
+ * and the 星罗 tags leave every `book:` post out, and 上一篇 / 下一篇 on a post
+ * only leads to its own kind.
  */
 
 const { bookOf } = require('./signal-books');
@@ -183,4 +187,45 @@ hexo.extend.generator.register('library', function generateLibrary(locals) {
       content: renderBookPage(entry, urlFor)
     }))
   ];
+});
+
+// These generators come from Hexo and its plugins, which load before scripts/;
+// wrap them so books and other posts keep apart. 'json' is the search index.
+const inRiver = post => !post.book;
+
+for (const name of ['index', 'archive', 'json', 'atom']) {
+  const generate = hexo.extend.generator.get(name);
+  if (!generate) throw new Error(`没有找到生成器 ${name}，图书馆的书会漏进列表里`);
+  hexo.extend.generator.register(name, function withoutBooks(locals) {
+    return generate.call(this, Object.assign({}, locals, { posts: locals.posts.filter(inRiver) }));
+  });
+}
+
+const riverTags = locals => locals.tags.filter(tag => tag.posts.some(inRiver));
+
+const generateSitemap = hexo.extend.generator.get('sitemap');
+hexo.extend.generator.register('sitemap', function withoutBookTags(locals) {
+  return generateSitemap.call(this, Object.assign({}, locals, { tags: riverTags(locals) }));
+});
+
+const generateTags = hexo.extend.generator.get('tag');
+hexo.extend.generator.register('tag', function withoutBookTags(locals) {
+  return Promise.resolve(generateTags.call(this, Object.assign({}, locals, { tags: riverTags(locals) }))).then(routes => {
+    for (const route of routes) route.data.posts = route.data.posts.filter(inRiver);
+    return routes;
+  });
+});
+
+const generatePosts = hexo.extend.generator.get('post');
+hexo.extend.generator.register('post', function neighbours(locals) {
+  return Promise.resolve(generatePosts.call(this, locals)).then(routes => {
+    const posts = locals.posts.sort('-date').toArray();
+    for (const group of [posts.filter(inRiver), posts.filter(post => !inRiver(post))]) {
+      group.forEach((post, i) => {
+        post.prev = group[i - 1];
+        post.next = group[i + 1];
+      });
+    }
+    return routes;
+  });
 });

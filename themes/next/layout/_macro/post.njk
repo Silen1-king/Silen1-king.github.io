@@ -117,7 +117,8 @@
           {{ partial('_partials/post/post-followme.njk', {}, {cache: theme.cache.enable}) }}
         {%- endif %}
 
-        {%- if post.tags and post.tags.length %}
+        {#- SIGNAL: a book's tags have no page, books only show in the 图书馆 -#}
+        {%- if post.tags and post.tags.length and not post.book %}
           {%- set tag_indicate = '<i class="fa fa-tag"></i>' if theme.tag_icon else '#' %}
           <div class="post-tags">
             {%- for tag in post.tags.toArray() %}

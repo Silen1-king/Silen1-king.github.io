@@ -133,10 +133,10 @@ function renderTrail(posts) {
     </span>`).join('')}</span>`;
 }
 
-function coverImg(book, urlFor, className) {
+function coverImg(book, urlFor, className, loading = 'lazy') {
   if (!book.cover) return '';
   const src = /^(https?:)?\/\//.test(book.cover) ? book.cover : urlFor(book.cover);
-  return `<img class="${className}" src="${escapeHtml(src)}" alt="《${escapeHtml(book.title)}》封面" loading="lazy" decoding="async">`;
+  return `<img class="${className}" src="${escapeHtml(src)}" alt="《${escapeHtml(book.title)}》封面" loading="${loading}" decoding="async">`;
 }
 
 // The card at the top of a note: cover, title, edition, short introduction.
@@ -144,7 +144,7 @@ function renderCard(book, urlFor) {
   if (!book.cover && !book.intro) return '';
   const byline = [book.author && `${book.author} 著`, book.translator && `${book.translator} 译`].filter(Boolean).join(' · ');
   const edition = [book.publisher, book.edition].filter(Boolean).join(' · ');
-  return `<section class="book-card">${coverImg(book, urlFor, 'book-card-cover')}<div class="book-card-text">
+  return `<section class="book-card">${coverImg(book, urlFor, 'book-card-cover', 'eager')}<div class="book-card-text">
       <p class="book-card-title">${escapeHtml(book.title)}${book.original ? ` <span>${escapeHtml(book.original)}</span>` : ''}</p>
       ${byline ? `<p class="book-card-meta">${escapeHtml(byline)}</p>` : ''}
       ${edition ? `<p class="book-card-meta">${escapeHtml(edition)}</p>` : ''}

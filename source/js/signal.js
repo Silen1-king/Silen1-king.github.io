@@ -822,13 +822,15 @@
 
   /* ───── Navigation marks the page you are on ───── */
   // Each menu word opens a page (星河 /archives/, 星罗 /tags/,
-  // 星宿 /categories/); pages under it count too, and a post belongs to 星河.
+  // 星宿 /categories/); pages under it count too. A post belongs to 星河, a
+  // book and the 图书馆 to 星槎.
   const root = (window.CONFIG && CONFIG.root) || '/';
+  const isBook = Boolean($('.post-body .book-card')) || location.pathname.startsWith(root + 'library/');
   $$('.main-menu .menu-item a[href]').forEach(link => {
     const path = link.pathname;
     const inside = path !== root && location.pathname.startsWith(path);
-    const postHome = isPost && path === root + 'archives/';
-    if (inside || postHome) link.setAttribute('aria-current', 'page');
+    const home = isBook ? 'wander/' : isPost ? 'archives/' : '';
+    if (inside || (home && path === root + home)) link.setAttribute('aria-current', 'page');
   });
 
   /* ───── Table of contents follows what you are reading ───── */

@@ -64,8 +64,14 @@ function summaryFor(post) {
   return text.length > 96 ? `${text.slice(0, 96)}…` : text;
 }
 
+// 星河 leaves out books, which live in the 图书馆 (signal-library.js).
+function riverPosts(site) {
+  return site && site.posts ? site.posts.filter(post => !post.book) : null;
+}
+
 function sortedPosts(site) {
-  return site && site.posts ? site.posts.sort('date', -1).toArray() : [];
+  const posts = riverPosts(site);
+  return posts ? posts.sort('date', -1).toArray() : [];
 }
 
 function realmList(site, config) {
@@ -226,7 +232,7 @@ hexo.extend.helper.register('signal_reading_minutes', function signalReadingMinu
 
 hexo.extend.helper.register('signal_codex_filters', function signalCodexFilters() {
   const realms = realmList(this.site, this.config).filter(realm => realm.posts.length);
-  const entries = toArray(this.site.posts).length;
+  const entries = toArray(riverPosts(this.site)).length;
   if (realms.length < 2) {
     return `<span class="signal-count">${entries} ${entries === 1 ? 'entry' : 'entries'}</span>`;
   }
@@ -246,8 +252,9 @@ hexo.extend.helper.register('signal_codex', function signalCodex(posts) {
 // then sticky posts first.
 function indexOrder(site, config) {
   const indexConfig = config.index_generator || {};
-  if (!site || !site.posts) return [];
-  const posts = site.posts.sort(indexConfig.order_by || '-date').toArray();
+  const river = riverPosts(site);
+  if (!river) return [];
+  const posts = river.sort(indexConfig.order_by || '-date').toArray();
   return posts.sort((a, b) => (b.sticky || 0) - (a.sticky || 0));
 }
 

@@ -45,7 +45,7 @@ function renderStarMap(site, urlFor) {
   const tags = toArray(site && site.tags)
     .map(tag => {
       const posts = toArray(tag.posts)
-        .filter(post => post.published !== false)
+        .filter(post => post.published !== false && !post.book)
         .sort((a, b) => b.date - a.date);
       return { name: tag.name, path: tag.path, posts };
     })
