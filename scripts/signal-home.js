@@ -72,7 +72,9 @@ function realmList(site, config) {
   const settings = config.realms && typeof config.realms === 'object' ? config.realms : {};
   const categories = toArray(site && site.categories).filter(category => !category.parent);
   const byName = new Map(categories.map(category => [category.name, category]));
-  const realmNames = [...new Set([...Object.keys(settings), ...byName.keys()])];
+  // `hidden: true` realms get no filter chip (读书 is shelved in /library/).
+  const realmNames = [...new Set([...Object.keys(settings), ...byName.keys()])]
+    .filter(name => !(settings[name] || {}).hidden);
 
   return realmNames.map(name => {
     const category = byName.get(name);
@@ -182,6 +184,13 @@ function tagsAsWritten(post) {
   return toArray(post.tags).sort((a, b) => place(a) - place(b));
 }
 
+// A hidden realm (读书) has no page of its own on the menu: its tag on a row
+// leads to the 图书馆 instead.
+function realmHidden(name) {
+  const realms = (hexo.config && hexo.config.realms) || {};
+  return Boolean(name && realms[name] && realms[name].hidden);
+}
+
 function renderCodexRow(post, urlFor) {
   const realm = names(post.categories)[0] || '';
   const date = post.date && typeof post.date.toDate === 'function' ? post.date.toDate() : new Date(post.date);
@@ -199,7 +208,7 @@ function renderCodexRow(post, urlFor) {
         ${tags.length ? `<div class="signal-seg-tags">${tags.map(tag => `<a href="${escapeHtml(urlFor(tag.path))}">#${escapeHtml(tag.name)}</a>`).join(' ')}</div>` : ''}
       </div>
       <div class="signal-seg-meta">
-        ${categoryLink && categoryLink.path ? `<a class="signal-seg-realm" href="${escapeHtml(urlFor(categoryLink.path))}">${escapeHtml(realm)}</a>` : ''}
+        ${categoryLink && categoryLink.path ? `<a class="signal-seg-realm" href="${escapeHtml(urlFor(realmHidden(realm) ? 'library/' : categoryLink.path))}">${escapeHtml(realm)}</a>` : ''}
         <span class="signal-seg-size">${readingMinutes(post)} min</span>
       </div>
     </article>`;

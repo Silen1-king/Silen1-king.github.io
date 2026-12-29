@@ -28,7 +28,9 @@ function toArray(collection) {
 function realmList(site, config) {
   const settings = config.realms && typeof config.realms === 'object' ? config.realms : {};
   const categories = toArray(site && site.categories).filter(category => !category.parent);
-  return categories.map(category => {
+  // A realm with `hidden: true` keeps its category but leaves this map
+  // (读书 lives in the 图书馆, /library/, instead).
+  return categories.filter(category => !(settings[category.name] || {}).hidden).map(category => {
     const options = settings[category.name] || {};
     return {
       name: category.name,

@@ -4,6 +4,9 @@
 # - name: 网站名（必填）
 #   url: https://example.com/（必填）
 #   description: 一句话说明（可选）
+- name: Silen1 的图书馆
+  url: https://silen1.com/library/
+  description: 我在读、想读和读完的书，一本一格书脊，抽出来就是它的借阅卡和读书笔记。
 - name: Silen1 的画室
   url: https://silen1.com/gallery/
   description: 一间安静的白厅，挂着我画的画，也挂着我欣赏的画。

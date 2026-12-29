@@ -1108,3 +1108,365 @@
     }
   }
 }
+
+// 图书馆 /library/ (scripts/signal-library.js, source/js/signal-library.js):
+// shelves of spines on a thin plank; a spine opens its loan card below.
+@css {
+  .post-body .library {
+    margin-top: 4px;
+  }
+
+  .post-body .library-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin: 0 0 44px;
+    color: var(--mute);
+    font: 12px/1.6 var(--f-mono);
+    letter-spacing: .08em;
+  }
+
+  .library-stats b {
+    margin-right: 6px;
+    color: var(--fg);
+    font-weight: 500;
+  }
+
+  .library-stats span:first-child b {
+    color: var(--gold);
+  }
+
+  .post-body .library-shelf {
+    margin: 0 0 56px;
+  }
+
+  .post-body .library-shelf h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin: 0 0 22px;
+    padding: 0;
+    border: 0;
+    color: var(--fg);
+    font: 600 20px/1.3 var(--f-cn-display);
+  }
+
+  .post-body .library-shelf h2::before,
+  .post-body .library-shelf h2::after {
+    display: none;
+  }
+
+  .library-shelf h2 small {
+    color: var(--mute);
+    font: italic 400 15px var(--f-poem);
+    letter-spacing: .04em;
+  }
+
+  .post-body .shelf-row-spines {
+    display: flex;
+    align-items: flex-end;
+    gap: 7px;
+    margin: 0;
+    padding: 22px 18px 0;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: thin;
+  }
+
+  .shelf-row-spines li {
+    flex: none;
+    margin: 0;
+  }
+
+  .post-body .spine {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    width: var(--spine-w);
+    height: var(--spine-h);
+    padding: 22px 0 14px;
+    border: 1px solid rgba(255, 255, 255, .07);
+    border-bottom: 0;
+    border-radius: 3px 3px 0 0;
+    background:
+      linear-gradient(rgba(214, 199, 169, .32), rgba(214, 199, 169, .32)) 0 10px / 100% 1px no-repeat,
+      linear-gradient(rgba(214, 199, 169, .2), rgba(214, 199, 169, .2)) 0 14px / 100% 1px no-repeat,
+      linear-gradient(rgba(214, 199, 169, .2), rgba(214, 199, 169, .2)) 0 calc(100% - 8px) / 100% 1px no-repeat,
+      linear-gradient(90deg, rgba(0, 0, 0, .38), transparent 22%, rgba(255, 255, 255, .05) 52%, transparent 80%, rgba(0, 0, 0, .42)),
+      var(--cloth);
+    color: var(--text);
+    text-decoration: none;
+    transition: transform var(--t-slow) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+
+  /* Reading progress: a gold thread rising up the spine's edge. */
+  .post-body .spine.is-reading::after {
+    position: absolute;
+    bottom: 0;
+    left: -1px;
+    width: 2px;
+    height: var(--read);
+    background: var(--gold);
+    content: "";
+  }
+
+  .spine-ribbon {
+    position: absolute;
+    top: -16px;
+    right: 7px;
+    width: 6px;
+    height: 24px;
+    background: var(--gold);
+    opacity: .85;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  }
+
+  .spine-title {
+    writing-mode: vertical-rl;
+    color: inherit;
+    font: 600 15px/1 var(--f-cn-display);
+    letter-spacing: .18em;
+    white-space: nowrap;
+  }
+
+  .spine-author {
+    max-height: 4.6em;
+    overflow: hidden;
+    writing-mode: vertical-rl;
+    color: var(--mute);
+    font-size: 10px;
+    letter-spacing: .1em;
+    white-space: nowrap;
+  }
+
+  .post-body .spine.is-done {
+    color: var(--mute);
+  }
+
+  .post-body .spine:hover,
+  .post-body .spine:focus-visible {
+    border-color: rgba(214, 199, 169, .35);
+    color: var(--fg);
+    transform: translateY(-8px);
+  }
+
+  .post-body .spine[aria-expanded="true"] {
+    border-color: rgba(214, 199, 169, .55);
+    color: var(--fg);
+    transform: translateY(-16px);
+  }
+
+  .shelf-plank {
+    position: relative;
+    height: 3px;
+    background: linear-gradient(90deg, rgba(214, 199, 169, 0), rgba(214, 199, 169, .5) 4%, rgba(214, 199, 169, .5) 96%, rgba(214, 199, 169, 0));
+  }
+
+  .shelf-plank::after {
+    position: absolute;
+    inset: 3px 2% auto;
+    height: 14px;
+    background: linear-gradient(rgba(0, 0, 0, .45), transparent);
+    content: "";
+  }
+
+  /* The loan card. Hidden until its spine is chosen (or #book-n is the
+     target, when the script has not run). */
+  .post-body .loan-card {
+    position: relative;
+    display: none;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 26px;
+    margin: 26px 0 0;
+    padding: 24px 26px;
+    border: 1px solid var(--line-2);
+    border-radius: 4px;
+    background: rgba(12, 16, 24, .86);
+    outline: 0;
+  }
+
+  .post-body .library:not(.is-scripted) .loan-card:target,
+  .post-body .loan-card.is-open {
+    display: grid;
+    animation: loan-open var(--t-slow) var(--ease);
+  }
+
+  @keyframes loan-open {
+    from { opacity: 0; transform: translateY(-8px); }
+  }
+
+  .post-body .loan-cover {
+    display: block;
+    width: 120px;
+    aspect-ratio: 2 / 3;
+    margin: 0 !important;
+    border-radius: 2px;
+    object-fit: cover;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .5);
+  }
+
+  .post-body .loan-cover-blank {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border: 1px solid rgba(214, 199, 169, .25);
+    background: linear-gradient(90deg, rgba(0, 0, 0, .3), transparent 12%), var(--cloth);
+  }
+
+  .loan-cover-blank span {
+    writing-mode: vertical-rl;
+    color: var(--gold);
+    font: 600 16px var(--f-cn-display);
+    letter-spacing: .2em;
+  }
+
+  .post-body .loan-text p {
+    margin: 0;
+  }
+
+  .post-body .loan-state {
+    color: var(--gold);
+    font: 11px var(--f-mono);
+    letter-spacing: .2em;
+  }
+
+  .post-body .loan-title {
+    margin: 6px 0 8px;
+    padding: 0;
+    border: 0;
+    color: var(--fg);
+    font: 600 22px/1.35 var(--f-cn-display);
+  }
+
+  .post-body .loan-title::before,
+  .post-body .loan-title::after {
+    display: none;
+  }
+
+  .loan-title span {
+    margin-left: 6px;
+    color: var(--mute);
+    font: italic 400 16px var(--f-poem);
+  }
+
+  .post-body .loan-meta {
+    color: var(--mute);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  .post-body .loan-intro {
+    margin-top: 12px;
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.85;
+  }
+
+  .loan-bar {
+    display: block;
+    height: 2px;
+    margin: 18px 0 0;
+    background: var(--line);
+  }
+
+  .loan-bar span {
+    display: block;
+    height: 100%;
+    background: var(--gold);
+  }
+
+  /* The stamped record on the back of a library card. */
+  .post-body .loan-record {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 16px 0 18px;
+    border: 1px dashed var(--line-2);
+  }
+
+  .loan-record div {
+    padding: 8px 12px;
+  }
+
+  .loan-record div + div {
+    border-left: 1px dashed var(--line-2);
+  }
+
+  .post-body .loan-record dt {
+    margin: 0;
+    color: var(--mute);
+    font-size: 11px;
+    letter-spacing: .12em;
+  }
+
+  .post-body .loan-record dd {
+    margin: 2px 0 0;
+    color: var(--fg);
+    font: 13px var(--f-mono);
+  }
+
+  .post-body .loan-note {
+    border: 0;
+    color: var(--gold);
+    font-size: 15px;
+  }
+
+  .post-body .loan-note:hover {
+    color: #fff;
+  }
+
+  .loan-note.is-empty {
+    color: var(--mute);
+    font-size: 13px;
+  }
+
+  .post-body .loan-close {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    border: 0;
+    color: var(--mute);
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .post-body .loan-close:hover {
+    color: var(--fg);
+  }
+
+  @media (max-width: 567px) {
+    .post-body .loan-card {
+      grid-template-columns: 84px minmax(0, 1fr);
+      gap: 16px;
+      padding: 20px 16px;
+    }
+
+    .post-body .loan-cover {
+      width: 84px;
+    }
+
+    .post-body .loan-title {
+      font-size: 19px;
+    }
+
+    .post-body .loan-record {
+      grid-template-columns: 1fr;
+    }
+
+    .loan-record div + div {
+      border-top: 1px dashed var(--line-2);
+      border-left: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .post-body .spine,
+    .post-body .loan-card {
+      transition: none;
+      animation: none;
+    }
+  }
+}

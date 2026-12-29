@@ -148,6 +148,7 @@ realms:
     description: Agents, models, and the tools that do the heavy lifting.
   读书:
     epithet: Reading
+    hidden: true   # 不在星宿和首页星河的筛选里出现；读书笔记从星槎的图书馆 /library/ 进入
     description: Books outside the coursework, and how far I've got.
   论文:
     epithet: Papers

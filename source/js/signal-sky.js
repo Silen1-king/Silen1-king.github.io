@@ -5,13 +5,14 @@
      星宿 /categories/  a star chart turning: 28 mansions, the Dipper
      星槎 /wander/      a raft riding a quiet wave of starlight
      友链 /friends/     the Pleiades: a few sisters, shining together
+     图书馆 /library/   an open book; now and then a star lifts off its pages
    Only white, --silver and --gold, and no glow halos: stars are points,
    as in the starfield behind the page. Paused off screen and in hidden tabs;
    with reduced motion each scene draws one still frame. */
 (function () {
   'use strict';
 
-  const SCENES = { '/archives/': river, '/tags/': threads, '/categories/': chart, '/wander/': raft, '/friends/': sisters };
+  const SCENES = { '/archives/': river, '/tags/': threads, '/categories/': chart, '/wander/': raft, '/friends/': sisters, '/library/': pages };
   const root = (window.CONFIG && CONFIG.root) || '/';
   const rel = '/' + location.pathname.slice(root.length).replace(/index\.html$/, '');
   const scene = SCENES[rel];
@@ -300,6 +301,57 @@
       ctx.fillStyle = rgba(WHITE, (.55 + .4 * b) * tw);
       ctx.beginPath(); ctx.arc(px, py, .8 + 1.1 * b, 0, 7); ctx.fill();
     });
+  };
+
+  /* ───── 图书馆: an open book, a star now and then rising off its pages ───── */
+  function pages() {}
+  pages.init = () => {
+    const field = [];
+    for (let i = 0; i < 60; i++) field.push({ x: rand(), y: rand(), r: .4 + rand() * .6, k: rand() * 9 });
+    const motes = [];
+    for (let i = 0; i < 16; i++) motes.push({ u: rand() * 2 - 1, k: rand(), v: .05 + rand() * .06, d: rand() * 2 - 1 });
+    return { field, motes };
+  };
+  pages.draw = (t) => {
+    for (const s of state.field) {
+      const tw = .6 + .4 * Math.sin(t * .8 + s.k);
+      ctx.fillStyle = rgba(WHITE, .1 + .22 * tw);
+      ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, 7); ctx.fill();
+    }
+    const S = Math.min(h * .22, w * .1);
+    const cx = w * .66, cy = h * .74;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // two pages bowing up from the spine, a few lines of text on each
+    ctx.strokeStyle = rgba(WHITE, .55); ctx.lineWidth = 1;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.quadraticCurveTo(cx + side * S * .5, cy - S * .28, cx + side * S * 1.25, cy - S * .12);
+      ctx.lineTo(cx + side * S * 1.25, cy + S * .1);
+      ctx.quadraticCurveTo(cx + side * S * .5, cy - S * .04, cx, cy + S * .18);
+      ctx.stroke();
+      ctx.strokeStyle = rgba(WHITE, .16);
+      for (let i = 1; i <= 3; i++) {
+        const k = i / 4.4;
+        ctx.beginPath();
+        ctx.moveTo(cx + side * S * .16, cy - S * .02 + k * S * .14);
+        ctx.quadraticCurveTo(cx + side * S * .55, cy - S * .22 + k * S * .18, cx + side * S * 1.1, cy - S * .08 + k * S * .14);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = rgba(WHITE, .55);
+    }
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + S * .18); ctx.stroke();
+    // motes: rise from the gutter, drift aside, fade into the field
+    for (const m of state.motes) {
+      const life = (t * m.v + m.k) % 1;
+      const x = cx + m.u * S * .5 * (1 - life) + m.d * S * 1.4 * life;
+      const y = cy - S * .2 - life * h * .7;
+      const a = Math.sin(life * Math.PI);
+      ctx.fillStyle = rgba(mix(GOLD, WHITE, life), .85 * a);
+      ctx.beginPath(); ctx.arc(x, y, .7 + (1 - life) * .8, 0, 7); ctx.fill();
+    }
+    ctx.restore();
   };
 
   let visible = true, raf = 0;
