@@ -119,7 +119,7 @@ function renderSelf(self) {
   if (!lines.length && !links.length) return '';
   return `
         <div class="signal-hero-self">
-          ${lines.length ? `<p class="signal-hero-lines" lang="en">${lines.map(selfLine).join('<br>')}<span class="self-dot" aria-hidden="true"></span></p>` : ''}
+          ${lines.length ? `<p class="signal-hero-lines"${lines.some(line => /[^\x00-\x7f]/.test(line)) ? '' : ' lang="en"'}>${lines.map(selfLine).join('<br>')}<span class="self-dot" aria-hidden="true"></span></p>` : ''}
           ${links.length ? `<p class="signal-hero-links">${links.map(link => {
             const url = String(link.url).trim();
             const external = /^https?:/i.test(url);
