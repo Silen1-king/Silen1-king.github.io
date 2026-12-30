@@ -239,6 +239,38 @@
     animation: self-breathe 2.4s var(--ease) infinite alternate;
   }
 
+  /* 一起数星星: a Chinese line is set in the display serif, gold and wide,
+     and its dot becomes a small four-pointed star that twinkles. */
+  .signal-hero-lines:not([lang="en"]) {
+    color: var(--gold);
+    font: 700 19px/1.6 var(--f-cn-display);
+    letter-spacing: .42em;
+  }
+
+  .signal-hero-lines:not([lang="en"]) .self-dot {
+    width: 11px;
+    height: 11px;
+    margin-left: .05em;
+    border-radius: 0;
+    background: var(--gold);
+    box-shadow: none;
+    clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+    vertical-align: .05em;
+    animation: self-twinkle 3.2s var(--ease) infinite;
+  }
+
+  @keyframes self-twinkle {
+    0%, 100% { opacity: .35; transform: scale(.7) rotate(0deg); }
+    45% { opacity: 1; transform: scale(1) rotate(45deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .signal-hero-lines:not([lang="en"]) .self-dot {
+      animation: none;
+      opacity: .8;
+    }
+  }
+
   @keyframes self-breathe {
     from { opacity: .25; }
     to { opacity: 1; }

@@ -2,13 +2,13 @@
 #
 # lines：自述，每行一句。两个空格显示成一道青色短竖线；
 #   ~词~ 显示成暗的「噪声」，*词* 显示成亮的「信号」（符号本身不显示）。
-#   最后一行末尾有一个慢慢呼吸的光点。
+#   最后一行末尾有一颗慢慢闪烁的小星。
 # links：联系方式，显示成一排图标。
 #   name: 名字（读屏和鼠标悬停时显示）
 #   url:  链接，邮箱写 mailto:xxx@example.com
 #   icon: github、mail、bilibili、youtube 或 douyin
 lines:
-  - 一起数星星
+  - 想和你一起数星星
 
 links:
   - name: GitHub
