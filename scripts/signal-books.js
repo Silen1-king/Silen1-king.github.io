@@ -10,6 +10,7 @@
  *     pages: 520        # or total pages, with `read: 180` = page reached
  *                       # or just `progress: 35` (percent)
  *     started: 2026-11-12
+ *     reading: true     # optional: 在读 when neither date nor progress is known
  *     finished:         # date once done; also implied by read >= pages
  *     cover: /images/books/sophies-world.jpg   # optional cover image
  *     original: Sofies verden   # optional: original title
@@ -79,7 +80,7 @@ function bookOf(post) {
     edition: String(book.edition || ''),
     intro: String(book.intro || ''),
     // A book with a start date is being read, even before chapter 1 is done.
-    state: finished ? '读完' : percent > 0 || book.started ? '在读' : '想读'
+    state: finished ? '读完' : percent > 0 || book.started || book.reading ? '在读' : '想读'
   };
 }
 
@@ -95,7 +96,7 @@ function dotDate(value) {
 function amount(book) {
   if (book.chapters) return `第 ${book.chapter ?? 0} / ${book.chapters} 章`;
   if (book.pages) return `${book.read ?? 0} / ${book.pages} 页`;
-  return `${book.percent}%`;
+  return book.percent ? `${book.percent}%` : '';
 }
 
 // "2026.11.12 起" or "2026.11.12 — 2026.12.01".

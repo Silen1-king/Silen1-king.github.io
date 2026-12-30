@@ -118,13 +118,13 @@ function renderBookPage(entry, urlFor) {
   const byline = [book.author && `${book.author} 著`, book.translator && `${book.translator} 译`].filter(Boolean).join(' · ');
   const edition = [book.publisher, book.edition].filter(Boolean).join(' · ');
   const cover = book.cover
-    ? `<img class="loan-cover" src="${escapeHtml(/^(https?:)?\/\//.test(book.cover) ? book.cover : urlFor(book.cover))}" alt="《${escapeHtml(book.title)}》封面" loading="lazy" decoding="async">`
+    ? `<img class="loan-cover" src="${escapeHtml(/^(https?:)?\/\//.test(book.cover) ? book.cover : urlFor(book.cover))}" alt="《${escapeHtml(book.title)}》封面" loading="eager" decoding="async">`
     : `<span class="loan-cover loan-cover-blank" style="--cloth:${CLOTH[hash(book.title) % CLOTH.length]}" aria-hidden="true"><span>${escapeHtml(book.title)}</span></span>`;
   // The loan record: when it was taken out and when it came back.
   const record = [
     ['借出', book.started],
     ['归还', book.done || (book.state === '在读' ? '在读中' : '')],
-    ['进度', amount(book) || '未开始']
+    ['进度', amount(book) || (book.state === '想读' ? '未开始' : '')]
   ].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`).join('');
   return `<article class="loan-card is-page">
       ${cover}

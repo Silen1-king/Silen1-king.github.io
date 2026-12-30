@@ -283,7 +283,7 @@ book:
 （`/categories/reading/` 仍会生成，只是不再有入口）。
 
 `scripts/signal-library.js` 生成图书馆：有 `book:` 的文章自动上架，还没写笔记的书写在
-`source/_data/library.yml`（字段同 `book:`，最少只要 title；不写进度又没读完就是「想读」）。
+`source/_data/library.yml`（字段同 `book:`，最少只要 title；不写进度又没读完就是「想读」，在读但没有日期和进度就写 `reading: true`）。
 三层书架：在读 / 想读 / 读完，空的不显示。每本书一格书脊，高度随章数或页数，书布颜色由书名定；
 在读的书顶上挂一条金色书签，左边一条金线随进度升高。有笔记的书，点书脊
 直接进笔记页，开头就是封面和简介；没有笔记的书进自己的一页 `/library/<slug>/`（slug 取
