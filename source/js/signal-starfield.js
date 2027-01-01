@@ -19,8 +19,11 @@
   const canvas = document.createElement('canvas');
   canvas.className = 'signal-starfield';
   canvas.setAttribute('aria-hidden', 'true');
-  // Dimmer behind an article, or the stars read as full stops.
-  if (window.CONFIG?.page?.isPost || document.querySelector('.diary-room')) canvas.style.opacity = '0.6';
+  // Dimmer behind an article, or the stars read as full stops. On a phone
+  // the text fills the screen, so there every page but the home page is.
+  const text = window.CONFIG?.page?.isPost || document.querySelector('.diary-room') ||
+    (window.innerWidth < 760 && !document.querySelector('.signal-hero'));
+  if (text) canvas.style.opacity = '0.6';
   document.body.prepend(canvas);
   const context = canvas.getContext('2d');
   if (!context) return;
