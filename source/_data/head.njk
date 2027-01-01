@@ -24,6 +24,27 @@
   }
 })();
 </script>
+{#- The drawn cursor (signal-cursor.js) comes over from the page before:
+    hide the system cursor before the first paint, so its redrawn arrow
+    doesn't flash up while the page swaps. If the cursor script hasn't
+    started in 4 s, the system cursor comes back. -#}
+<script>
+(function() {
+  try {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    if (window.matchMedia('(forced-colors: active)').matches) return;
+    var saved = JSON.parse(window.sessionStorage.getItem('silen1:cursor'));
+    if (!saved || Date.now() - saved.t >= 15000) return;
+    var root = document.documentElement;
+    root.classList.add('signal-cursor-on');
+    window.setTimeout(function() {
+      if (!window.signalCursorReady) root.classList.remove('signal-cursor-on');
+    }, 4000);
+  } catch (error) {
+    // Storage off: the system cursor shows until the mouse moves.
+  }
+})();
+</script>
 {#- Page transitions (styles in signal-base.styl). The first frame waits
     for the moon, so it can glide from page to page. A post's title flies
     between the link that opened it and the post's heading, both ways. -#}

@@ -6,7 +6,11 @@
 //
 // Mouse only. The system cursor is hidden once this script has seen the
 // mouse move, so until then, or if the script never loads, the redrawn
-// system cursor from signal-base.styl is what shows. In the comments iframe
+// system cursor from signal-base.styl is what shows. Going to another page
+// of the site, the dot is carried over: the last position is kept in
+// sessionStorage (HANDOFF), head.njk hides the system cursor before the new
+// page first paints, and the dot is drawn there again without waiting for
+// the mouse to move, so the old cursor never flashes in between. In the comments iframe
 // the system cursor takes over. On the page scrollbar no cursor shows and
 // the scrollbar thumb lights up instead. Reduced motion keeps the shapes and
 // drops the afterglow, the ring and the easing.
@@ -32,6 +36,8 @@
   // Links that cover their whole row, so the row is what they point at.
   const ROW_LINKS = '.signal-seg-link';
   const TEXTUAL = 'p, li, dt, dd, td:not(.gutter), th, blockquote, figcaption, pre, code, kbd, h1, h2, h3, h4, h5, h6, input:not([type]), input[type="text"], input[type="search"], textarea';
+  const HANDOFF = 'silen1:cursor';
+  const HANDOFF_LIFE = 15000;
   const TRAIL_LIFE = 300;
   const RING_LIFE = 560;
 
@@ -288,9 +294,46 @@
     kick();
   }
 
+  // The dot left on the page before, if the mouse was on it just now.
+  function handedOver() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(HANDOFF));
+      if (saved && Date.now() - saved.t < HANDOFF_LIFE) return saved;
+    } catch (error) {
+      // Storage off or damaged: wait for the mouse as before.
+    }
+    return null;
+  }
+
+  function handOver() {
+    try {
+      if (pointer.on) sessionStorage.setItem(HANDOFF, JSON.stringify({ x: pointer.x, y: pointer.y, t: Date.now() }));
+      else sessionStorage.removeItem(HANDOFF);
+    } catch (error) {
+      // Nothing to carry over; the next page waits for the mouse.
+    }
+  }
+
   function start() {
+    window.signalCursorReady = true;
     resize();
     document.body.append(canvas);
+
+    const saved = handedOver();
+    if (saved && saved.x < width && saved.y < height) {
+      pointer.x = saved.x;
+      pointer.y = saved.y;
+      pointer.on = true;
+      root.classList.add('signal-cursor-on');
+      settle();
+      kick();
+    } else {
+      root.classList.remove('signal-cursor-on');
+    }
+    // pageswap fires before the next page is asked to render, pagehide in
+    // browsers without it.
+    window.addEventListener('pageswap', handOver);
+    window.addEventListener('pagehide', handOver);
     // Search and the image viewer add their overlays at the end of <body>;
     // stay after them so the cursor is drawn on top.
     new MutationObserver(() => {
