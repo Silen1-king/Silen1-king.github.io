@@ -1,11 +1,12 @@
 (function() {
   'use strict';
 
-  // The night sky behind every page: the sky behind the Earth, seen from the
-  // Moon, at this very moment. The two watchers on the home page sit by the
-  // Moon's north pole, where the Earth always rests on the horizon and the
-  // sky goes round sideways, once a month. So every day there is another
-  // stretch of stars behind the Earth, and some days the Milky Way passes.
+  // The night sky behind every page: the one over the visitor's own head, as
+  // it is from the ground on Earth at this very moment, looking south. The
+  // two watchers on the home page sit on the Moon and look at the Earth; the
+  // stars around it are the ones we see from down here. It turns with the
+  // Earth: 15 degrees an hour, round once a day, and on through the seasons.
+  // By day these stars are up there too, only the light hides them.
   //
   // The bright stars are real (signal-sky-stars.js, to magnitude 5.8), each
   // where it belongs. Fainter ones, and the faint light of the Milky Way
@@ -49,12 +50,6 @@
   const unit = (lon, lat) => [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  // Ecliptic to equatorial, in which the catalogue is written.
-  const OBLIQUITY = 23.44 * RAD;
-  const ecliptic = (lon, lat) => {
-    const [x, y, z] = unit(lon * RAD, lat * RAD);
-    return [x, y * Math.cos(OBLIQUITY) - z * Math.sin(OBLIQUITY), y * Math.sin(OBLIQUITY) + z * Math.cos(OBLIQUITY)];
-  };
   // The galaxy: its centre, its north pole, and the third axis.
   const CENTRE = unit(266.405 * RAD, -28.936 * RAD);
   const POLE = unit(192.859 * RAD, 27.128 * RAD);
@@ -71,37 +66,35 @@
     });
   }
 
-  // Where the Earth is as seen from the Moon: straight across from where the
-  // Moon is as seen from the Earth (the Astronomical Almanac's short series,
-  // good to about a third of a degree), brought back to the year 2000, for
-  // which the catalogue is written.
-  function earthFromMoon(time) {
-    const T = (time / 864e5 - 10957.5) / 36525;
-    const wave = (size, start, rate) => size * Math.sin((start + rate * T) * RAD);
-    const lon = 218.32 + 481267.881 * T + wave(6.29, 134.9, 477198.85) + wave(-1.27, 259.2, -413335.38) +
-      wave(0.66, 235.7, 890534.23) + wave(0.21, 269.9, 954397.7) + wave(-0.19, 357.5, 35999.05) + wave(-0.11, 186.6, 966404.05);
-    const lat = wave(5.13, 93.3, 483202.03) + wave(0.28, 228.2, 960400.87) + wave(-0.28, 318.3, 6003.18) + wave(-0.17, 217.6, -407332.2);
-    return ecliptic(lon + 180 - 1.397 * T, -lat);
+  // Where the visitor stands. The time zone gives the longitude (an hour is
+  // 15 degrees, summer time left out); nothing is asked and nothing is sent.
+  // It does not give the latitude, so everyone is at 40 degrees north: New
+  // York, Beijing, Madrid.
+  const LATITUDE = 40;
+  function zenith(time) {
+    const year = new Date(time).getFullYear();
+    const offset = Math.max(new Date(year, 0, 1).getTimezoneOffset(), new Date(year, 6, 1).getTimezoneOffset());
+    const turned = 280.4606 + 360.9856473 * (time / 864e5 - 10957.5);
+    return [(turned - offset / 4) * RAD, LATITUDE * RAD];
   }
-  const ahead = earthFromMoon(Date.now());
-  // The ecliptic is level: up is towards its pole.
-  const north = ecliptic(0, 90);
-  const rise = dot(north, ahead);
-  const up = north.map((v, i) => (v - ahead[i] * rise) / Math.sqrt(1 - rise * rise));
-  const right = cross(ahead, up);
+  const [meridian, latitude] = zenith(Date.now());
+  const overhead = unit(meridian, latitude);
+  // Due south, on the horizon; up is overhead, and west is on the right.
+  const ahead = unit(meridian, latitude - Math.PI / 2);
+  const right = cross(ahead, overhead);
 
   // Stereographic, so no part of the sky is squeezed however wide the view.
-  // The Earth is in the middle of it, low (buildEarth() in signal.js).
+  // The horizon is the home page's (waveBase() in signal.js).
   function lens(width, view) {
-    const scale = view * 0.8;
+    const scale = view * 0.5;
     const ox = width / 2;
-    const oy = view * (width < 760 ? 0.6 : 0.69);
+    const oy = view * (width < 760 ? 0.56 : 0.62);
     return {
       project(at) {
         const depth = dot(at, ahead);
         if (depth < -0.75) return null;
         const k = 2 / (1 + depth) * scale;
-        return [ox + dot(at, right) * k, oy - dot(at, up) * k];
+        return [ox + dot(at, right) * k, oy - dot(at, overhead) * k];
       },
       look(x, y) {
         const u = (x - ox) / scale;
@@ -109,7 +102,7 @@
         const q = (u * u + v * v) / 4;
         const depth = (1 - q) / (1 + q);
         const side = 1 / (1 + q);
-        return [0, 1, 2].map(i => ahead[i] * depth + (right[i] * u + up[i] * v) * side);
+        return [0, 1, 2].map(i => ahead[i] * depth + (right[i] * u + overhead[i] * v) * side);
       }
     };
   }
@@ -159,6 +152,10 @@
     return [light, centre];
   }
 
+  // The air: a star low in the sky shines through more of it, and dims.
+  // Below the horizon only a few are left, behind the text.
+  const air = at => 0.16 + 0.84 * smooth(-0.04, 0.42, dot(at, overhead));
+
   // The band over the whole screen, one value every STEP pixels.
   const STEP = 6;
   function survey(view, width, height) {
@@ -168,7 +165,10 @@
     const warm = new Float32Array(cols * rows);
     for (let j = 0; j < rows; j++) {
       for (let i = 0; i < cols; i++) {
-        [light[j * cols + i], warm[j * cols + i]] = band(view.look(i * STEP, j * STEP));
+        const at = view.look(i * STEP, j * STEP);
+        const [glow, heat] = band(at);
+        light[j * cols + i] = glow * air(at);
+        warm[j * cols + i] = heat;
       }
     }
     return { cols, rows, light, warm, at: (x, y) => light[Math.round(y / STEP) * cols + Math.round(x / STEP)] };
@@ -217,12 +217,13 @@
       const faint = random();
       const hue = random();
       const flat = Math.sqrt(1 - z * z);
-      const spot = view.project([flat * Math.cos(turn), flat * Math.sin(turn), z]);
+      const at = [flat * Math.cos(turn), flat * Math.sin(turn), z];
+      const spot = view.project(at);
       if (!spot) continue;
       const [x, y] = spot;
       if (x < 0 || x >= drawnW || y < 0 || y >= drawnH) continue;
       const seen = shade(x, y);
-      if (chance > (thin + sky.at(x, y) * 1.1) * seen) continue;
+      if (chance > (thin * air(at) + sky.at(x, y) * 1.1) * seen) continue;
       // For every star there are about four half as bright.
       const light = Math.min(to, from * Math.pow(1 - faint, -0.55));
       target.globalAlpha = light * (0.4 + 0.6 * seen);
@@ -246,7 +247,7 @@
       const bright = Math.pow(10, -0.16 * mag);
       // A bright star still shows through the glare; a faint one does not.
       const seen = shade(x, y);
-      target.globalAlpha = Math.min(1, seen + (1 - seen) * 0.8 * bright);
+      target.globalAlpha = Math.min(1, seen + (1 - seen) * 0.8 * bright) * Math.min(1, air(at) * 1.5);
       const radius = 0.52 + 1.05 * bright;
       if (mag < 2.6) {
         const bloom = target.createRadialGradient(x, y, 0, x, y, radius * 5.5);
@@ -288,7 +289,7 @@
     context.clearRect(0, 0, width, height);
     view = lens(width, window.innerHeight);
     sky = survey(view, width, height);
-    paintGlow(context, sky, 0.14);
+    paintGlow(context, sky, 0.19);
     scatter(context, sky, { seed: 1729, count: 100000, thin: 0.5, from: 0.1, to: 0.7, size: ratio > 1 ? 0.8 : 1 });
     paintStars(context, view, false);
     drawPixel();
@@ -305,9 +306,6 @@
     context.fillRect(pixel.x - 1, pixel.y - 1, 2, 2);
   }
   window.signalStarfield = {
-    // How far the celestial pole leans to the right behind the Earth: the
-    // lean of the Earth's axis.
-    lean: Math.atan2(right[2], up[2]) / RAD,
     // The home Earth: its middle, its radius, and the pixel beside it.
     earth(x, y, r, spot) {
       if (earth && earth.from === x && earth.y === y && earth.r === r) return;
