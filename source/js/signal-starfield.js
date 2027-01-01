@@ -1,22 +1,25 @@
 (function() {
   'use strict';
 
-  // The night sky behind every page: one wide, natural sky and nothing drawn
-  // on it. The bright stars are real (signal-sky-stars.js, to magnitude 5.8),
-  // each where it belongs, and the Milky Way arches over the whole width
-  // along the real galactic plane, from the quiet side by Orion on the left
-  // to Cygnus and the Eagle on the right. Its glow, its dust lanes and the
-  // faint stars beyond the catalogue are painted from a model, seeded, so
-  // every page shows the same sky.
+  // The night sky behind every page: the sky behind the Earth, seen from the
+  // Moon, at this very moment. The two watchers on the home page sit by the
+  // Moon's north pole, where the Earth always rests on the horizon and the
+  // sky goes round sideways, once a month. So every day there is another
+  // stretch of stars behind the Earth, and some days the Milky Way passes.
   //
-  // It is the sky behind the home Earth as the Moon sees it: the Earth sits
-  // on the ecliptic, with the ecliptic level (signal.js leans the Earth's
-  // axis by `lean` and lights it along the ecliptic, to match).
+  // The bright stars are real (signal-sky-stars.js, to magnitude 5.8), each
+  // where it belongs. Fainter ones, and the faint light of the Milky Way
+  // along the real galactic plane, are painted from a model, seeded.
   //
-  // No star moves. The mouse is where you look: see Gaze below.
+  // The Earth is the one bright thing here. Its light hides the stars close
+  // to it, and the further from it, the more of them come out. No star moves
+  // while you look, and nothing is joined up, named or framed. The mouse is
+  // where you look: see Gaze below.
   const canvas = document.createElement('canvas');
   canvas.className = 'signal-starfield';
   canvas.setAttribute('aria-hidden', 'true');
+  // Dimmer behind an article, or the stars read as full stops.
+  if (window.CONFIG?.page?.isPost || document.querySelector('.diary-room')) canvas.style.opacity = '0.6';
   document.body.prepend(canvas);
   const context = canvas.getContext('2d');
   if (!context) return;
@@ -68,28 +71,32 @@
     });
   }
 
+  // Where the Earth is as seen from the Moon: straight across from where the
+  // Moon is as seen from the Earth (the Astronomical Almanac's short series,
+  // good to about a third of a degree), brought back to the year 2000, for
+  // which the catalogue is written.
+  function earthFromMoon(time) {
+    const T = (time / 864e5 - 10957.5) / 36525;
+    const wave = (size, start, rate) => size * Math.sin((start + rate * T) * RAD);
+    const lon = 218.32 + 481267.881 * T + wave(6.29, 134.9, 477198.85) + wave(-1.27, 259.2, -413335.38) +
+      wave(0.66, 235.7, 890534.23) + wave(0.21, 269.9, 954397.7) + wave(-0.19, 357.5, 35999.05) + wave(-0.11, 186.6, 966404.05);
+    const lat = wave(5.13, 93.3, 483202.03) + wave(0.28, 228.2, 960400.87) + wave(-0.28, 318.3, 6003.18) + wave(-0.17, 217.6, -407332.2);
+    return ecliptic(lon + 180 - 1.397 * T, -lat);
+  }
+  const ahead = earthFromMoon(Date.now());
+  // The ecliptic is level: up is towards its pole.
+  const north = ecliptic(0, 90);
+  const rise = dot(north, ahead);
+  const up = north.map((v, i) => (v - ahead[i] * rise) / Math.sqrt(1 - rise * rise));
+  const right = cross(ahead, up);
+
   // Stereographic, so no part of the sky is squeezed however wide the view.
-  // The middle is the home horizon (waveBase() in signal.js), a little above
-  // the ecliptic, with the ecliptic level. A wide screen looks towards
-  // Pisces, and the Milky Way arches right over it; a tall one looks towards
-  // Sagittarius, where its brightest part climbs the screen from corner to
-  // corner.
+  // The Earth is in the middle of it, low (buildEarth() in signal.js).
   function lens(width, view) {
-    const tall = width < 760;
-    const ahead = tall ? ecliptic(282, 6) : ecliptic(1.3, 11);
-    const north = ecliptic(0, 90);
-    const rise = dot(north, ahead);
-    let up = north.map((v, i) => v - ahead[i] * rise);
-    const size = Math.hypot(...up);
-    up = up.map(v => v / size);
-    const right = cross(ahead, up);
-    const scale = view * 0.5;
+    const scale = view * 0.8;
     const ox = width / 2;
-    const oy = view * (tall ? 0.56 : 0.62);
+    const oy = view * (width < 760 ? 0.6 : 0.69);
     return {
-      // How far the celestial pole leans to the right here: the lean of the
-      // Earth's axis.
-      lean: Math.atan2(right[2], up[2]) / RAD,
       project(at) {
         const depth = dot(at, ahead);
         if (depth < -0.75) return null;
@@ -153,7 +160,7 @@
   }
 
   // The band over the whole screen, one value every STEP pixels.
-  const STEP = 4;
+  const STEP = 6;
   function survey(view, width, height) {
     const cols = Math.ceil(width / STEP) + 1;
     const rows = Math.ceil(height / STEP) + 1;
@@ -177,7 +184,8 @@
     const own = tint && tint.split(',').map(Number);
     for (let i = 0; i < sky.light.length; i++) {
       for (let c = 0; c < 3; c++) image.data[i * 4 + c] = own ? own[c] : COOL[c] + (WARM[c] - COOL[c]) * sky.warm[i] * 0.8;
-      image.data[i * 4 + 3] = 255 * strength * Math.pow(Math.max(0, sky.light[i] - 0.015), 1.15);
+      const seen = shade(i % sky.cols * STEP, Math.floor(i / sky.cols) * STEP);
+      image.data[i * 4 + 3] = 255 * strength * seen * Math.pow(Math.max(0, sky.light[i] - 0.015), 1.15);
     }
     ink.putImageData(image, 0, 0);
     target.imageSmoothingEnabled = true;
@@ -185,22 +193,41 @@
     target.drawImage(small, 0, 0, sky.cols * STEP, sky.rows * STEP);
   }
 
+  // The Earth's glare, on the home page: how much of the sky is left at one
+  // place, from almost nothing beside the Earth to all of it further out. It
+  // reaches further on the sunlit side, the left.
+  let earth = null;
+  function shade(x, y) {
+    if (!earth) return 1;
+    const dx = x - earth.x;
+    const away = Math.hypot(dx, y - earth.y);
+    return 0.05 + 0.95 * smooth(0.98, 1.75, away / earth.r + 0.16 * dx / (away || 1));
+  }
+
   // Stars past the catalogue: many more of them, fainter and fainter, and
-  // thickest along the band.
-  function scatter(target, sky, { seed, share, thin, from, to, size }) {
+  // thickest along the band. They have their places in the sky too, so they
+  // go round with it.
+  function scatter(target, sky, { seed, count, thin, from, to, size }) {
     const random = seeded(seed);
     const own = tint && `rgb(${tint})`;
-    const tries = drawnW * drawnH * share;
-    for (let i = 0; i < tries; i++) {
-      const x = random() * drawnW;
-      const y = random() * drawnH;
+    for (let i = 0; i < count; i++) {
+      const z = random() * 2 - 1;
+      const turn = random() * Math.PI * 2;
       const chance = random();
       const faint = random();
       const hue = random();
-      if (chance > thin + sky.at(x, y) * 1.25) continue;
-      target.globalAlpha = from + (to - from) * Math.pow(faint, 5);
+      const flat = Math.sqrt(1 - z * z);
+      const spot = view.project([flat * Math.cos(turn), flat * Math.sin(turn), z]);
+      if (!spot) continue;
+      const [x, y] = spot;
+      if (x < 0 || x >= drawnW || y < 0 || y >= drawnH) continue;
+      const seen = shade(x, y);
+      if (chance > (thin + sky.at(x, y) * 1.1) * seen) continue;
+      // For every star there are about four half as bright.
+      const light = Math.min(to, from * Math.pow(1 - faint, -0.55));
+      target.globalAlpha = light * (0.4 + 0.6 * seen);
       target.fillStyle = own || `rgb(${COLORS[hue < 0.3 ? 0 : (hue < 0.8 ? 1 : 2)]})`;
-      const s = size * (0.8 + faint * 0.4);
+      const s = size * (0.8 + light * 0.6);
       target.fillRect(x, y, s, s);
     }
     target.globalAlpha = 1;
@@ -217,19 +244,23 @@
       if (x < -8 || x > drawnW + 8 || y < -8 || y > drawnH + 8) return;
       const ink = boost && own ? own : color;
       const bright = Math.pow(10, -0.16 * mag);
-      const radius = 0.48 + 0.9 * bright;
-      if (mag < 2.2) {
+      // A bright star still shows through the glare; a faint one does not.
+      const seen = shade(x, y);
+      target.globalAlpha = Math.min(1, seen + (1 - seen) * 0.8 * bright);
+      const radius = 0.52 + 1.05 * bright;
+      if (mag < 2.6) {
         const bloom = target.createRadialGradient(x, y, 0, x, y, radius * 5.5);
         bloom.addColorStop(0, `rgba(${ink}, ${(0.2 * bright).toFixed(3)})`);
         bloom.addColorStop(1, `rgba(${ink}, 0)`);
         target.fillStyle = bloom;
         target.fillRect(x - radius * 6, y - radius * 6, radius * 12, radius * 12);
       }
-      target.fillStyle = `rgba(${ink}, ${Math.min(1, (boost ? 0.35 : 0.16) + 0.82 * bright).toFixed(3)})`;
+      target.fillStyle = `rgba(${ink}, ${Math.min(1, (boost ? 0.42 : 0.26) + 0.84 * bright).toFixed(3)})`;
       target.beginPath();
       target.arc(x, y, radius, 0, Math.PI * 2);
       target.fill();
     });
+    target.globalAlpha = 1;
   }
 
   let drawnW = 0;
@@ -257,8 +288,8 @@
     context.clearRect(0, 0, width, height);
     view = lens(width, window.innerHeight);
     sky = survey(view, width, height);
-    paintGlow(context, sky, 0.22);
-    scatter(context, sky, { seed: 1729, share: 1 / 75, thin: 0.13, from: 0.06, to: 0.42, size: ratio > 1 ? 0.8 : 1 });
+    paintGlow(context, sky, 0.14);
+    scatter(context, sky, { seed: 1729, count: 100000, thin: 0.5, from: 0.1, to: 0.7, size: ratio > 1 ? 0.8 : 1 });
     paintStars(context, view, false);
     drawPixel();
   }
@@ -274,16 +305,22 @@
     context.fillRect(pixel.x - 1, pixel.y - 1, 2, 2);
   }
   window.signalStarfield = {
-    get lean() { return view.lean; },
-    pixel(x, y) {
-      if (pixel && pixel.y === y && pixel.from === x) return;
-      pixel = { x: x * drawnW / document.documentElement.clientWidth, y, from: x };
+    // How far the celestial pole leans to the right behind the Earth: the
+    // lean of the Earth's axis.
+    lean: Math.atan2(right[2], up[2]) / RAD,
+    // The home Earth: its middle, its radius, and the pixel beside it.
+    earth(x, y, r, spot) {
+      if (earth && earth.from === x && earth.y === y && earth.r === r) return;
+      const wide = window.innerWidth / document.documentElement.clientWidth;
+      earth = { x: x * wide, y, r, from: x };
+      pixel = spot && { x: spot.x * wide, y: spot.y };
       drawnW = 0;
       draw();
     }
   };
 
-  draw();
+  // Before the first frame: by then signal.js has said where the Earth is.
+  requestAnimationFrame(() => { if (!drawnW) draw(); });
   let timer = 0;
   window.addEventListener('resize', () => {
     clearTimeout(timer);
@@ -337,8 +374,8 @@
     layer.style.height = canvas.style.height;
     const ink = deep.getContext('2d');
     ink.setTransform(ratio, 0, 0, ratio, 0, 0);
-    paintGlow(ink, sky, 0.3);
-    scatter(ink, sky, { seed: 604907, share: 1 / 26, thin: 0.16, from: 0.16, to: 0.95, size: ratio > 1 ? 0.85 : 1 });
+    paintGlow(ink, sky, 0.2);
+    scatter(ink, sky, { seed: 604907, count: 260000, thin: 0.42, from: 0.15, to: 0.95, size: ratio > 1 ? 0.85 : 1 });
     paintStars(ink, view, true);
     cols = Math.ceil(drawnW / CELL) + 1;
     rows = Math.ceil(drawnH / CELL) + 1;
@@ -349,7 +386,7 @@
   }
 
   // Painted while the page is idle, so the first move of the mouse is smooth.
-  const ready = () => { if (painted !== edition) paintDeep(); };
+  const ready = () => { if (drawnW && painted !== edition) paintDeep(); };
   const rest = window.requestIdleCallback || (run => setTimeout(run, 400));
   if (document.readyState === 'complete') rest(ready);
   else window.addEventListener('load', () => rest(ready), { once: true });
@@ -363,6 +400,7 @@
 
   function frame(now) {
     raf = 0;
+    if (!drawnW) return;
     ready();
     const dt = Math.min(50, now - last);
     last = now;

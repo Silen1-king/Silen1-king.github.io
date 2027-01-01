@@ -165,7 +165,7 @@
     // lit it is (sun to the left, darker towards the rim).
     const lat0 = -18 * Math.PI / 180;
     // Axial tilt: the north pole points at the celestial pole of the sky
-    // behind it, 23.4° to the left on a wide screen.
+    // behind it, so over a month it leans up to 23.4° left, then right.
     const tilt = (window.signalStarfield?.lean ?? -23.4) * Math.PI / 180;
     const tc = Math.cos(tilt);
     const ts = Math.sin(tilt);
@@ -512,15 +512,19 @@
     // laid over it. Both are fixed, so it stays put as the Earth sets.
     const pixelButton = $('[data-pixel-open]');
     const placePixel = () => {
-      if (!pixelButton || !earth) return;
+      if (!earth) return;
       const top = heroCanvas.getBoundingClientRect().top + window.scrollY;
+      if (!pixelButton) {
+        window.signalStarfield?.earth(earth.cx, top + earth.cy, earth.R);
+        return;
+      }
       const angle = Math.PI * 1.2;
       const x = Math.round(earth.cx + Math.cos(angle) * earth.R * 1.22) + 0.5;
       const y = Math.round(top + earth.cy + Math.sin(angle) * earth.R * 1.22) + 0.5;
       pixelButton.style.left = `${x}px`;
       pixelButton.style.top = `${y}px`;
       pixelButton.dataset.placed = '';
-      window.signalStarfield?.pixel(x, y);
+      window.signalStarfield?.earth(earth.cx, top + earth.cy, earth.R, { x, y });
     };
 
     const buildParticles = () => {
