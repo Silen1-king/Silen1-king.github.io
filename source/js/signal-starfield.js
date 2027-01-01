@@ -1,13 +1,19 @@
 (function() {
   'use strict';
 
-  // 深空星图: the still sky behind every page. 1–1.6px stars whose opacity
-  // stands in for magnitude, a river of finer stars, short spikes on the
-  // brightest few (no glow, no blur, nothing moves), two
-  // hairline orbit arcs and a few + marks in the margins. Drawn once,
-  // and again only when the window changes size. The layout is seeded, so a
-  // page always shows the same sky. The mouse lights it up: see Starlight
-  // below.
+  // The night sky behind every page: one wide, natural sky and nothing drawn
+  // on it. The bright stars are real (signal-sky-stars.js, to magnitude 5.8),
+  // each where it belongs, and the Milky Way arches over the whole width
+  // along the real galactic plane, from the quiet side by Orion on the left
+  // to Cygnus and the Eagle on the right. Its glow, its dust lanes and the
+  // faint stars beyond the catalogue are painted from a model, seeded, so
+  // every page shows the same sky.
+  //
+  // It is the sky behind the home Earth as the Moon sees it: the Earth sits
+  // on the ecliptic, with the ecliptic level (signal.js leans the Earth's
+  // axis by `lean` and lights it along the ecliptic, to match).
+  //
+  // No star moves. The mouse is where you look: see Gaze below.
   const canvas = document.createElement('canvas');
   canvas.className = 'signal-starfield';
   canvas.setAttribute('aria-hidden', 'true');
@@ -15,16 +21,224 @@
   const context = canvas.getContext('2d');
   if (!context) return;
 
+  const RAD = Math.PI / 180;
   const seeded = seed => () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  const clamp = value => Math.min(1, Math.max(0, value));
+  const smooth = (from, to, value) => {
+    const t = clamp((value - from) / (to - from));
+    return t * t * (3 - 2 * t);
+  };
+
+  // 暗室 has its own light (signal-pages.styl).
+  const tint = getComputedStyle(document.body).getPropertyValue('--starlight').trim();
+  const COOL = [176, 190, 212];
+  const WHITE = [236, 239, 244];
+  const WARM = [214, 199, 169];
+  const COLORS = [COOL, WHITE, WARM];
+
+  /* ───── Where things are ───── */
+
+  const unit = (lon, lat) => [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // Ecliptic to equatorial, in which the catalogue is written.
+  const OBLIQUITY = 23.44 * RAD;
+  const ecliptic = (lon, lat) => {
+    const [x, y, z] = unit(lon * RAD, lat * RAD);
+    return [x, y * Math.cos(OBLIQUITY) - z * Math.sin(OBLIQUITY), y * Math.sin(OBLIQUITY) + z * Math.cos(OBLIQUITY)];
+  };
+  // The galaxy: its centre, its north pole, and the third axis.
+  const CENTRE = unit(266.405 * RAD, -28.936 * RAD);
+  const POLE = unit(192.859 * RAD, 27.128 * RAD);
+  const ALONG = cross(POLE, CENTRE);
+
+  const catalogue = [];
+  const packed = window.SIGNAL_STARS || '';
+  for (let i = 0; i < packed.length; i += 9) {
+    const read = (from, to) => parseInt(packed.slice(i + from, i + to), 36);
+    catalogue.push({
+      at: unit(read(0, 3) / 20 * RAD, (read(3, 6) / 20 - 90) * RAD),
+      mag: read(6, 8) / 10 - 2,
+      color: COLORS[read(8, 9)]
+    });
+  }
+
+  // Stereographic, so no part of the sky is squeezed however wide the view.
+  // The middle is the home horizon (waveBase() in signal.js), a little above
+  // the ecliptic, with the ecliptic level. A wide screen looks towards
+  // Pisces, and the Milky Way arches right over it; a tall one looks towards
+  // Sagittarius, where its brightest part climbs the screen from corner to
+  // corner.
+  function lens(width, view) {
+    const tall = width < 760;
+    const ahead = tall ? ecliptic(282, 6) : ecliptic(1.3, 11);
+    const north = ecliptic(0, 90);
+    const rise = dot(north, ahead);
+    let up = north.map((v, i) => v - ahead[i] * rise);
+    const size = Math.hypot(...up);
+    up = up.map(v => v / size);
+    const right = cross(ahead, up);
+    const scale = view * 0.5;
+    const ox = width / 2;
+    const oy = view * (tall ? 0.56 : 0.62);
+    return {
+      // How far the celestial pole leans to the right here: the lean of the
+      // Earth's axis.
+      lean: Math.atan2(right[2], up[2]) / RAD,
+      project(at) {
+        const depth = dot(at, ahead);
+        if (depth < -0.75) return null;
+        const k = 2 / (1 + depth) * scale;
+        return [ox + dot(at, right) * k, oy - dot(at, up) * k];
+      },
+      look(x, y) {
+        const u = (x - ox) / scale;
+        const v = (oy - y) / scale;
+        const q = (u * u + v * v) / 4;
+        const depth = (1 - q) / (1 + q);
+        const side = 1 / (1 + q);
+        return [0, 1, 2].map(i => ahead[i] * depth + (right[i] * u + up[i] * v) * side);
+      }
+    };
+  }
+
+  /* ───── The Milky Way ───── */
+
+  // Smooth noise in three dimensions, so it has no seam around the sky.
+  const grain = (() => {
+    const random = seeded(77);
+    const table = Float32Array.from({ length: 4096 }, random);
+    const hash = (x, y, z) => table[(x * 73 + y * 1171 + z * 2749) & 4095];
+    const fade = t => t * t * (3 - 2 * t);
+    return (x, y, z) => {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const iz = Math.floor(z);
+      const fx = fade(x - ix);
+      const fy = fade(y - iy);
+      const fz = fade(z - iz);
+      const row = (b, c) => hash(ix, b, c) + (hash(ix + 1, b, c) - hash(ix, b, c)) * fx;
+      const low = row(iy, iz) + (row(iy + 1, iz) - row(iy, iz)) * fy;
+      const high = row(iy, iz + 1) + (row(iy + 1, iz + 1) - row(iy, iz + 1)) * fy;
+      return low + (high - low) * fz;
+    };
+  })();
+  const clouds = (x, y, z, f) => grain(x * f, y * f, z * f * 1.7) * 0.5 + grain(x * f * 2.1 + 9, y * f * 2.1, z * f * 3.6) * 0.28 +
+    grain(x * f * 4.3, y * f * 4.3 + 5, z * f * 7.4) * 0.15 + grain(x * f * 8.9, y * f * 8.9, z * f * 15 + 3) * 0.07;
+
+  // How bright the band is in one direction, 0 to about 1, and how warm.
+  function band(at) {
+    const x = dot(at, CENTRE);
+    const y = dot(at, ALONG);
+    const z = dot(at, POLE);
+    const l = Math.atan2(y, x) / RAD;
+    const b = Math.asin(z) / RAD;
+    const centre = Math.exp(-Math.pow(l / 62, 2));
+    const thick = 5 + 5 * Math.exp(-Math.pow(l / 28, 2));
+    const along = 0.4 + 0.6 * centre + 0.32 * Math.exp(-Math.pow((l - 76) / 15, 2));
+    const across = 0.6 * Math.exp(-Math.pow(Math.abs(b) / thick, 1.5)) + 0.4 * Math.exp(-Math.pow(b / (thick * 2.5), 2));
+    let light = along * across * (0.45 + 1.1 * clouds(x, y, z, 7));
+    // Dust: the Great Rift splits the band from the Eagle to Cygnus, and
+    // smaller dark clouds lie along the rest of it.
+    const rift = smooth(-25, 5, l) * (1 - smooth(78, 98, l));
+    const lane = 1.5 + 2.2 * Math.sin((l - 8) / 24) + 5 * (grain(x * 9, y * 9, 4) - 0.5);
+    light *= 1 - 0.78 * rift * Math.exp(-Math.pow((b - lane) / 2.4, 2));
+    light *= 1 - 0.6 * smooth(0.5, 0.72, clouds(x + 3, y, z, 11)) * Math.exp(-Math.pow(b / 7, 2));
+    return [light, centre];
+  }
+
+  // The band over the whole screen, one value every STEP pixels.
+  const STEP = 4;
+  function survey(view, width, height) {
+    const cols = Math.ceil(width / STEP) + 1;
+    const rows = Math.ceil(height / STEP) + 1;
+    const light = new Float32Array(cols * rows);
+    const warm = new Float32Array(cols * rows);
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < cols; i++) {
+        [light[j * cols + i], warm[j * cols + i]] = band(view.look(i * STEP, j * STEP));
+      }
+    }
+    return { cols, rows, light, warm, at: (x, y) => light[Math.round(y / STEP) * cols + Math.round(x / STEP)] };
+  }
+
+  // The light of the stars too faint to see one by one.
+  function paintGlow(target, sky, strength) {
+    const small = document.createElement('canvas');
+    small.width = sky.cols;
+    small.height = sky.rows;
+    const ink = small.getContext('2d');
+    const image = ink.createImageData(sky.cols, sky.rows);
+    const own = tint && tint.split(',').map(Number);
+    for (let i = 0; i < sky.light.length; i++) {
+      for (let c = 0; c < 3; c++) image.data[i * 4 + c] = own ? own[c] : COOL[c] + (WARM[c] - COOL[c]) * sky.warm[i] * 0.8;
+      image.data[i * 4 + 3] = 255 * strength * Math.pow(Math.max(0, sky.light[i] - 0.015), 1.15);
+    }
+    ink.putImageData(image, 0, 0);
+    target.imageSmoothingEnabled = true;
+    target.imageSmoothingQuality = 'high';
+    target.drawImage(small, 0, 0, sky.cols * STEP, sky.rows * STEP);
+  }
+
+  // Stars past the catalogue: many more of them, fainter and fainter, and
+  // thickest along the band.
+  function scatter(target, sky, { seed, share, thin, from, to, size }) {
+    const random = seeded(seed);
+    const own = tint && `rgb(${tint})`;
+    const tries = drawnW * drawnH * share;
+    for (let i = 0; i < tries; i++) {
+      const x = random() * drawnW;
+      const y = random() * drawnH;
+      const chance = random();
+      const faint = random();
+      const hue = random();
+      if (chance > thin + sky.at(x, y) * 1.25) continue;
+      target.globalAlpha = from + (to - from) * Math.pow(faint, 5);
+      target.fillStyle = own || `rgb(${COLORS[hue < 0.3 ? 0 : (hue < 0.8 ? 1 : 2)]})`;
+      const s = size * (0.8 + faint * 0.4);
+      target.fillRect(x, y, s, s);
+    }
+    target.globalAlpha = 1;
+  }
+
+  // The stars of the catalogue: brightness and size follow magnitude. The
+  // brightest get the small soft bloom an eye gives them.
+  function paintStars(target, view, boost) {
+    const own = tint && tint.split(',').map(Number);
+    catalogue.forEach(({ at, mag, color }) => {
+      const spot = view.project(at);
+      if (!spot) return;
+      const [x, y] = spot;
+      if (x < -8 || x > drawnW + 8 || y < -8 || y > drawnH + 8) return;
+      const ink = boost && own ? own : color;
+      const bright = Math.pow(10, -0.16 * mag);
+      const radius = 0.48 + 0.9 * bright;
+      if (mag < 2.2) {
+        const bloom = target.createRadialGradient(x, y, 0, x, y, radius * 5.5);
+        bloom.addColorStop(0, `rgba(${ink}, ${(0.2 * bright).toFixed(3)})`);
+        bloom.addColorStop(1, `rgba(${ink}, 0)`);
+        target.fillStyle = bloom;
+        target.fillRect(x - radius * 6, y - radius * 6, radius * 12, radius * 12);
+      }
+      target.fillStyle = `rgba(${ink}, ${Math.min(1, (boost ? 0.35 : 0.16) + 0.82 * bright).toFixed(3)})`;
+      target.beginPath();
+      target.arc(x, y, radius, 0, Math.PI * 2);
+      target.fill();
+    });
+  }
 
   let drawnW = 0;
   let drawnH = 0;
-  let stars = [];
+  let ratio = 1;
+  let sky = null;
+  let view = null;
+  // Changes with every redraw, so the gaze knows its copy is stale.
+  let edition = 0;
 
   function draw() {
     const width = window.innerWidth;
@@ -34,111 +248,36 @@
     if (width === drawnW && Math.abs(height - drawnH) < 120) return;
     drawnW = width;
     drawnH = height;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
+    edition++;
+    ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
     canvas.style.height = `${height}px`;
-    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.clearRect(0, 0, width, height);
-
-    const random = seeded(1729);
-    stars = [];
-
-    // A faint river of extra stars across the sky, lower left to upper
-    // right, like the Milky Way seen with the eye: only more and finer
-    // stars, no haze.
-    const river = (x, y) => {
-      const d = (y - height * 0.95 + x * (height * 0.75 / width)) / (height * 0.18);
-      return Math.exp(-d * d);
-    };
-
-    // Stars: about one per 4,000 px², plus as many again along the river.
-    // Most are faint; one in thirty is bright, and the brightest few carry
-    // short four-point spikes, drawn as hairlines, never blurred.
-    const count = Math.round(width * height / 4000);
-    const bright = [];
-    for (let i = 0; i < count * 2; i++) {
-      const x = random() * width;
-      const y = random() * height;
-      if (i >= count && random() > river(x, y)) continue;
-      const roll = random();
-      const alpha = roll > 0.967 ? 0.55 + random() * 0.35 : 0.08 + Math.pow(random(), 1.9) * 0.36;
-      const size = roll > 0.967 ? 1.6 : (random() < 0.35 ? 1.3 : 1);
-      // A slight warm or cool cast, as real stars have.
-      const tint = random();
-      const color = tint < 0.18 ? '214, 199, 169' : (tint < 0.45 ? '176, 190, 212' : '236, 239, 244');
-      context.fillStyle = `rgba(${color}, ${alpha.toFixed(3)})`;
-      context.fillRect(x, y, size, size);
-      stars.push({ x: x + size / 2, y: y + size / 2, alpha, color, glow: 0 });
-      if (roll > 0.993) bright.push([x + size / 2, y + size / 2, color]);
-    }
-
-    // Spikes on the brightest: a thin cross that fades to nothing.
-    bright.forEach(([x, y, color]) => {
-      const len = 5 + random() * 6;
-      [[1, 0], [0, 1]].forEach(([dx, dy]) => {
-        const g = context.createLinearGradient(x - dx * len, y - dy * len, x + dx * len, y + dy * len);
-        g.addColorStop(0, `rgba(${color}, 0)`);
-        g.addColorStop(0.5, `rgba(${color}, .55)`);
-        g.addColorStop(1, `rgba(${color}, 0)`);
-        context.fillStyle = g;
-        if (dx) context.fillRect(x - len, y - 0.5, len * 2, 1);
-        else context.fillRect(x - 0.5, y - len, 1, len * 2);
-      });
-      context.fillStyle = 'rgba(244, 246, 250, .95)';
-      context.fillRect(x - 1, y - 1, 2, 2);
-    });
-
-    context.lineWidth = 1;
-
-    // Two orbit arcs, mostly off-screen: only their curve crosses a corner.
-    const orbit = (cx, cy, rx, ry, rotation, from, to, alpha) => {
-      context.beginPath();
-      context.ellipse(cx, cy, rx, ry, rotation, from, to);
-      context.strokeStyle = `rgba(236, 239, 244, ${alpha})`;
-      context.stroke();
-    };
-    orbit(width * 1.02, height * -0.06, width * 0.34, height * 0.46, 0.18, Math.PI * 0.5, Math.PI * 1.05, 0.055);
-    orbit(width * -0.08, height * 1.04, width * 0.42, height * 0.4, -0.12, Math.PI * 1.48, Math.PI * 2.02, 0.045);
-    // A body on the first orbit.
-    const a = Math.PI * 0.82;
-    const bx = width * 1.02 + Math.cos(a) * width * 0.34 * Math.cos(0.18) - Math.sin(a) * height * 0.46 * Math.sin(0.18);
-    const by = height * -0.06 + Math.cos(a) * width * 0.34 * Math.sin(0.18) + Math.sin(a) * height * 0.46 * Math.cos(0.18);
-    context.fillStyle = 'rgba(214, 199, 169, .5)';
-    context.fillRect(bx - 1, by - 1, 2, 2);
-
-    // Chart marks: small + crosses in the margins, away from the text.
-    [[0.022, 0.3], [0.955, 0.82], [0.045, 0.86], [0.93, 0.29]].forEach(([fx, fy]) => {
-      const x = Math.round(fx * width) + 0.5;
-      const y = Math.round(fy * height) + 0.5;
-      context.strokeStyle = 'rgba(214, 199, 169, .3)';
-      context.beginPath();
-      context.moveTo(x - 4, y);
-      context.lineTo(x + 4, y);
-      context.moveTo(x, y - 4);
-      context.lineTo(x, y + 4);
-      context.stroke();
-    });
+    view = lens(width, window.innerHeight);
+    sky = survey(view, width, height);
+    paintGlow(context, sky, 0.22);
+    scatter(context, sky, { seed: 1729, share: 1 / 75, thin: 0.13, from: 0.06, to: 0.42, size: ratio > 1 ? 0.8 : 1 });
+    paintStars(context, view, false);
     drawPixel();
   }
 
   // The NASA pixel (home page only): one star in the colour of the pixel I
-  // adopted, placed by signal.js beside the Earth. In the chart it is as
-  // dim as its colour; the mouse lights it red, never white.
+  // adopted, placed by signal.js beside the Earth. In the sky it is as dim
+  // as its colour; looked at, it turns red, never white.
   let pixel = null;
   const PIXEL = { color: '87, 51, 53', lit: '226, 132, 136', label: '#604907' };
   function drawPixel() {
     if (!pixel) return;
-    const x = pixel.x * drawnW / document.documentElement.clientWidth;
-    const y = pixel.y;
     context.fillStyle = `rgb(${PIXEL.color})`;
-    context.fillRect(x - 1, y - 1, 2, 2);
-    stars.push({ x, y, alpha: 0.5, color: PIXEL.lit, glow: 0, pixel: true });
+    context.fillRect(pixel.x - 1, pixel.y - 1, 2, 2);
   }
   window.signalStarfield = {
+    get lean() { return view.lean; },
     pixel(x, y) {
-      pixel = { x, y };
-      // Redraw the chart, which places the pixel again.
+      if (pixel && pixel.y === y && pixel.from === x) return;
+      pixel = { x: x * drawnW / document.documentElement.clientWidth, y, from: x };
       drawnW = 0;
       draw();
     }
@@ -151,158 +290,182 @@
     timer = setTimeout(draw, 150);
   }, { passive: true });
 
-  /* ───── Starlight ─────
-     The sky answers the mouse. Stars near the pointer brighten and the
-     constellations between them draw themselves, then both fade once it has
-     passed. A press on open sky sends a wave of light outwards. No star ever
-     moves, and the constellations are fixed too: the pointer only shows what
-     is already there. Over a list's text it dims, and inside an article it
-     keeps to a faint light with no lines, so nothing competes with reading.
-     Mouse only; off with reduced motion. */
+  /* ───── Gaze ─────
+     Look at one patch of a dark sky for a moment and more stars come out.
+     Here the mouse is where you look: around it the faint stars and the
+     finer parts of the Milky Way slowly appear, and behind it they sink back
+     into the dark. A press on open sky sends that same light outwards in a
+     ring. Nothing is joined up, named or moved. Over a list's text it dims,
+     and inside an article it is barely there, so nothing competes with
+     reading. Mouse only; off with reduced motion. */
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches) return;
 
-  const REACH = 210;
+  const REACH = 200;
+  const OPEN_UP = 520;
+  const SINK = 1900;
   const WAVE_REACH = 620;
   const WAVE_LIFE = 1700;
-  const WAVE_WIDTH = 52;
+  const WAVE_WIDTH = 46;
   const READING = `${window.CONFIG?.page?.isPost ? '.post-block' : '.diary-room'}, .comments, input, textarea, dialog, .popup`;
   const TEXT = 'p, li, dt, dd, td, th, h1, h2, h3, h4, h5, h6, a, time';
-  // How bright the stars, and how clear the lines, for what is under the mouse.
-  const SKY = { stars: 1, lines: 1 };
-  const LIST = { stars: 0.75, lines: 0.5 };
-  const PAGE = { stars: 0.45, lines: 0 };
   const CONTROL = 'a, button, [role="button"], summary, label, select';
-  const clamp = value => Math.min(1, Math.max(0, value));
+  // How much of the deeper sky shows, for what is under the mouse.
+  const SKY = 1;
+  const LIST = 0.6;
+  const PAGE = 0.25;
 
   const layer = document.createElement('canvas');
   layer.className = 'signal-starfield';
   layer.setAttribute('aria-hidden', 'true');
   const light = layer.getContext('2d');
-  // 暗室 lights its stars amber (signal-pages.styl).
-  const tint = getComputedStyle(document.body).getPropertyValue('--starlight').trim();
-  const LINE = tint || '176, 190, 212';
+  // The deeper sky, painted once, and how far each part of it is open.
+  const deep = document.createElement('canvas');
+  const veil = document.createElement('canvas');
+  const veilInk = veil.getContext('2d');
+  const CELL = 8;
+  let open = null;
+  let image = null;
+  let cols = 0;
+  let rows = 0;
+  let painted = 0;
 
-  const pointer = { x: 0, y: 0, on: false, over: SKY };
+  function paintDeep() {
+    painted = edition;
+    layer.width = deep.width = canvas.width;
+    layer.height = deep.height = canvas.height;
+    layer.style.height = canvas.style.height;
+    const ink = deep.getContext('2d');
+    ink.setTransform(ratio, 0, 0, ratio, 0, 0);
+    paintGlow(ink, sky, 0.3);
+    scatter(ink, sky, { seed: 604907, share: 1 / 26, thin: 0.16, from: 0.16, to: 0.95, size: ratio > 1 ? 0.85 : 1 });
+    paintStars(ink, view, true);
+    cols = Math.ceil(drawnW / CELL) + 1;
+    rows = Math.ceil(drawnH / CELL) + 1;
+    veil.width = cols;
+    veil.height = rows;
+    open = new Float32Array(cols * rows);
+    image = veilInk.createImageData(cols, rows);
+  }
+
+  // Painted while the page is idle, so the first move of the mouse is smooth.
+  const ready = () => { if (painted !== edition) paintDeep(); };
+  const rest = window.requestIdleCallback || (run => setTimeout(run, 400));
+  if (document.readyState === 'complete') rest(ready);
+  else window.addEventListener('load', () => rest(ready), { once: true });
+
+  const pointer = { x: 0, y: 0, on: false, level: SKY };
+  const eye = { x: 0, y: 0, strength: 0 };
   const waves = [];
-  let charted = null;
-  let threads = [];
-  // The levels above, eased as the pointer moves from one to another.
-  let strength = 0;
-  let lines = 0;
   let last = 0;
   let raf = 0;
-
-  // The constellations: the brighter stars, kept apart, each joined to its
-  // near neighbours unless a third star sits between the two (a relative
-  // neighbourhood graph), so lines never cross and never crowd.
-  function chart() {
-    charted = stars;
-    layer.width = canvas.width;
-    layer.height = canvas.height;
-    layer.style.height = canvas.style.height;
-    light.setTransform(canvas.width / drawnW, 0, 0, canvas.width / drawnW, 0, 0);
-    const nodes = stars.filter(star => star.pixel);
-    [...stars].sort((a, b) => b.alpha - a.alpha).forEach(star => {
-      if (star.alpha < 0.14 || star.pixel) return;
-      if (nodes.every(node => Math.hypot(node.x - star.x, node.y - star.y) > 58)) nodes.push(star);
-    });
-    nodes.forEach(node => { node.node = true; });
-    threads = [];
-    nodes.forEach((a, i) => {
-      const near = nodes.filter(node => node !== a && Math.hypot(node.x - a.x, node.y - a.y) < 150);
-      near.forEach(b => {
-        if (nodes.indexOf(b) < i) return;
-        const length = Math.hypot(b.x - a.x, b.y - a.y);
-        const between = near.some(c => c !== b &&
-          Math.max(Math.hypot(c.x - a.x, c.y - a.y), Math.hypot(c.x - b.x, c.y - b.y)) < length);
-        if (!between) threads.push({ a, b, length, drawn: 0 });
-      });
-    });
-  }
+  let dirty = null;
 
   function frame(now) {
     raf = 0;
-    if (charted !== stars) chart();
+    ready();
     const dt = Math.min(50, now - last);
     last = now;
-    // Quick to light, slow to fade, like the cursor's afterglow.
     const ease = ms => 1 - Math.exp(-dt / ms);
-    let busy = false;
-    const settle = (value, target, ms) => {
-      if (Math.abs(target - value) < 0.004) return target;
-      busy = true;
-      return value + (target - value) * ease(ms);
-    };
-
-    strength = settle(strength, pointer.on ? pointer.over.stars : 0, 180);
-    lines = settle(lines, pointer.over.lines, 180);
+    // The eye follows the pointer a little late.
+    eye.x += (pointer.x - eye.x) * ease(110);
+    eye.y += (pointer.y - eye.y) * ease(110);
+    eye.strength += ((pointer.on ? pointer.level : 0) - eye.strength) * ease(220);
     while (waves.length && now - waves[0].t > WAVE_LIFE) waves.shift();
     const fronts = waves.map(({ x, y, t }) => {
       const k = clamp((now - t) / WAVE_LIFE);
-      return { x, y, r: WAVE_REACH * (1 - Math.pow(1 - k, 2)), power: Math.pow(1 - k, 0.8) };
+      return { x, y, r: WAVE_REACH * (1 - Math.pow(1 - k, 2)), power: 0.9 * Math.pow(1 - k, 0.8) };
     });
-    if (fronts.length) busy = true;
 
-    light.clearRect(0, 0, drawnW, drawnH);
-    for (const star of stars) {
-      const near = clamp(1 - Math.hypot(star.x - pointer.x, star.y - pointer.y) / REACH);
-      let target = strength * near * near * (3 - 2 * near);
-      for (const front of fronts) {
-        const off = (Math.hypot(star.x - front.x, star.y - front.y) - front.r) / WAVE_WIDTH;
-        if (Math.abs(off) < 2.5) target = Math.max(target, front.power * Math.exp(-off * off));
+    const rising = ease(OPEN_UP);
+    const quick = ease(70);
+    const sinking = ease(SINK);
+    let busy = fronts.length > 0 || Math.hypot(pointer.x - eye.x, pointer.y - eye.y) > 0.5;
+    const box = [cols, rows, -1, -1];
+    for (let j = 0, n = 0; j < rows; j++) {
+      const y = j * CELL;
+      for (let i = 0; i < cols; i++, n++) {
+        const x = i * CELL;
+        const dx = x - eye.x;
+        const dy = y - eye.y;
+        const d = dx * dx + dy * dy;
+        let target = 0;
+        if (d < REACH * REACH) {
+          const near = 1 - d / (REACH * REACH);
+          target = eye.strength * near * near;
+        }
+        let rate = rising;
+        for (const front of fronts) {
+          const off = (Math.hypot(x - front.x, y - front.y) - front.r) / WAVE_WIDTH;
+          if (off > -2.5 && off < 2.5) {
+            const ring = front.power * Math.exp(-off * off);
+            if (ring > target) {
+              target = ring;
+              rate = quick;
+            }
+          }
+        }
+        const was = open[n];
+        if (!was && !target) continue;
+        let value = was + (target - was) * (target > was ? rate : sinking);
+        if (Math.abs(target - value) < 0.003) value = target;
+        else busy = true;
+        open[n] = value;
+        image.data[n * 4 + 3] = value * 255;
+        if (value) {
+          if (i < box[0]) box[0] = i;
+          if (i > box[2]) box[2] = i;
+          if (j < box[1]) box[1] = j;
+          if (j > box[3]) box[3] = j;
+        }
       }
-      star.glow = settle(star.glow, target, target > star.glow ? 80 : 620);
     }
 
-    light.lineWidth = 1;
-    for (const thread of threads) {
-      const { a, b, length } = thread;
-      const lit = Math.min(a.glow, b.glow);
-      if (lit < 0.02) {
-        thread.drawn = 0;
-        continue;
-      }
-      // A line starts from whichever star the light reached first, and stops
-      // short of both, as on a printed star chart.
-      if (!thread.drawn) thread.from = a.glow >= b.glow ? a : b;
-      if (lit > 0.12) thread.drawn = settle(thread.drawn, 1, 160);
-      if (!thread.drawn) continue;
-      const from = thread.from;
-      const to = from === a ? b : a;
-      const ux = (to.x - from.x) / length;
-      const uy = (to.y - from.y) / length;
-      const end = 6 + (length - 12) * thread.drawn;
-      light.strokeStyle = `rgba(${LINE}, ${(0.5 * lines * Math.sqrt(a.glow * b.glow)).toFixed(3)})`;
+    // Repaint only the part of the sky that is open, or was a moment ago.
+    light.setTransform(1, 0, 0, 1, 0, 0);
+    light.globalCompositeOperation = 'source-over';
+    if (dirty) light.clearRect(...dirty);
+    dirty = null;
+    if (box[2] >= 0) {
+      veilInk.putImageData(image, 0, 0);
+      const cell = CELL * ratio;
+      const left = Math.max(0, Math.floor((box[0] - 1.5) * cell));
+      const top = Math.max(0, Math.floor((box[1] - 1.5) * cell));
+      const w = Math.min(layer.width, Math.ceil((box[2] + 2) * cell)) - left;
+      const h = Math.min(layer.height, Math.ceil((box[3] + 2) * cell)) - top;
+      dirty = [left, top, w, h];
+      light.save();
       light.beginPath();
-      light.moveTo(from.x + ux * 6, from.y + uy * 6);
-      light.lineTo(from.x + ux * end, from.y + uy * end);
-      light.stroke();
-    }
-
-    for (const star of stars) {
-      const { x, y, glow } = star;
-      if (glow < 0.01) continue;
-      const color = tint || star.color;
-      const size = star.node ? 1.6 + glow * 1.2 : 1 + glow * 0.6;
-      light.fillStyle = `rgba(${color}, ${((star.node ? 1 : 0.7) * glow).toFixed(3)})`;
-      light.fillRect(x - size / 2, y - size / 2, size, size);
-      // The stars of a constellation get the same thin spikes as the
-      // brightest ones have on their own.
-      if (star.node && glow > 0.35) {
-        const arm = 7 * (glow - 0.35) / 0.65;
-        light.fillStyle = `rgba(${color}, ${(0.4 * glow).toFixed(3)})`;
-        light.fillRect(x - arm, y - 0.5, arm * 2, 1);
-        light.fillRect(x - 0.5, y - arm, 1, arm * 2);
-      }
-      // Lit, the pixel names itself.
-      if (star.pixel && glow > 0.3) {
-        light.font = '11px "JetBrains Mono", ui-monospace, monospace';
-        light.fillStyle = `rgba(${star.color}, ${(0.9 * (glow - 0.3) / 0.7).toFixed(3)})`;
-        light.fillText(PIXEL.label, x + 9, y - 7);
-      }
+      light.rect(...dirty);
+      light.clip();
+      light.imageSmoothingEnabled = true;
+      // A cell's value belongs to its corner, a canvas pixel's to its middle.
+      light.drawImage(veil, -cell / 2, -cell / 2, cols * cell, rows * cell);
+      light.globalCompositeOperation = 'source-in';
+      light.drawImage(deep, left, top, w, h, left, top, w, h);
+      light.restore();
+      lightPixel();
     }
     if (busy) kick();
+  }
+
+  // Looked at, the pixel lights red and names itself.
+  function lightPixel() {
+    if (!pixel) return;
+    const seen = open[Math.round(pixel.y / CELL) * cols + Math.round(pixel.x / CELL)] || 0;
+    if (seen < 0.02) return;
+    light.setTransform(ratio, 0, 0, ratio, 0, 0);
+    light.fillStyle = `rgba(${PIXEL.lit}, ${seen.toFixed(3)})`;
+    const size = 1.6 + seen * 1.2;
+    light.fillRect(pixel.x - size / 2, pixel.y - size / 2, size, size);
+    if (seen < 0.35) return;
+    const arm = 7 * (seen - 0.35) / 0.65;
+    light.fillStyle = `rgba(${PIXEL.lit}, ${(0.4 * seen).toFixed(3)})`;
+    light.fillRect(pixel.x - arm, pixel.y - 0.5, arm * 2, 1);
+    light.fillRect(pixel.x - 0.5, pixel.y - arm, 1, arm * 2);
+    light.font = '11px "JetBrains Mono", ui-monospace, monospace';
+    light.fillStyle = `rgba(${PIXEL.lit}, ${(0.9 * (seen - 0.35) / 0.65).toFixed(3)})`;
+    light.fillText(PIXEL.label, pixel.x + 9, pixel.y - 7);
   }
 
   function kick() {
@@ -318,7 +481,11 @@
     pointer.x = event.clientX * drawnW / document.documentElement.clientWidth;
     pointer.y = event.clientY;
     const over = selector => Boolean(event.target.closest?.(selector));
-    pointer.over = over(READING) ? PAGE : (over(TEXT) ? LIST : SKY);
+    pointer.level = over(READING) ? PAGE : (over(TEXT) ? LIST : SKY);
+    if (!pointer.on && eye.strength < 0.02) {
+      eye.x = pointer.x;
+      eye.y = pointer.y;
+    }
     pointer.on = true;
     if (!layer.isConnected) canvas.after(layer);
     kick();
@@ -335,7 +502,7 @@
   window.addEventListener('pointerdown', event => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
     place(event);
-    if (pointer.over !== SKY || event.target.closest?.(CONTROL)) return;
+    if (pointer.level !== SKY || event.target.closest?.(CONTROL)) return;
     waves.push({ x: pointer.x, y: pointer.y, t: performance.now() });
     if (waves.length > 4) waves.shift();
   }, { passive: true });

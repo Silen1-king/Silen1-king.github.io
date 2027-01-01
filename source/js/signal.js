@@ -82,11 +82,12 @@
     const top = cy - R;
     const SKY = getComputedStyle(document.documentElement).getPropertyValue('--void').trim() || '#07090e';
 
-    // Day and night: the sun is fixed off to the upper left, a little in
-    // front, so the terminator stays put on screen while the continents
-    // turn through it from the day side into the night. The twilight band
-    // is soft. Shared by the ocean's shadow (drawn once) and the land.
-    const SUN = [-0.8, 0.28, 0.53];
+    // Day and night: the sun is fixed off to the left, along the ecliptic
+    // (level in the sky behind, signal-starfield.js), a little in front, so
+    // the terminator stays put on screen while the continents turn through
+    // it from the day side into the night. The twilight band is soft.
+    // Shared by the ocean's shadow (drawn once) and the land.
+    const SUN = [-0.85, 0, 0.53];
     const daylight = (sx, sy, sz) => {
       const d = sx * SUN[0] + sy * SUN[1] + sz * SUN[2];
       const t = Math.min(1, Math.max(0, (d + 0.1) / 0.28));
@@ -161,10 +162,11 @@
 
     // Lookup: for each texel inside the disc, its latitude row, its
     // longitude (in half degrees) relative to the centre meridian, and how
-    // lit it is (sun to the upper left, darker towards the rim).
+    // lit it is (sun to the left, darker towards the rim).
     const lat0 = -18 * Math.PI / 180;
-    // Axial tilt: the north pole leans 23.4° to the right on screen.
-    const tilt = 23.4 * Math.PI / 180;
+    // Axial tilt: the north pole points at the celestial pole of the sky
+    // behind it, 23.4° to the left on a wide screen.
+    const tilt = (window.signalStarfield?.lean ?? -23.4) * Math.PI / 180;
     const tc = Math.cos(tilt);
     const ts = Math.sin(tilt);
     const index = [];
@@ -506,7 +508,7 @@
     let particles = [];
     let earth = null;
     // The NASA pixel is one star of the sky, up and to the left of the
-    // Earth: drawn in the star chart (signal-starfield.js), with its button
+    // Earth: drawn in the night sky (signal-starfield.js), with its button
     // laid over it. Both are fixed, so it stays put as the Earth sets.
     const pixelButton = $('[data-pixel-open]');
     const placePixel = () => {
