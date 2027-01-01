@@ -1,12 +1,12 @@
 (function() {
   'use strict';
 
-  // The night sky behind every page: the one over the visitor's own head, as
-  // it is from the ground on Earth at this very moment, looking south. The
-  // two watchers on the home page sit on the Moon and look at the Earth; the
-  // stars around it are the ones we see from down here. It turns with the
-  // Earth: 15 degrees an hour, round once a day, and on through the seasons.
-  // By day these stars are up there too, only the light hides them.
+  // The night sky behind every page: the one over Hangzhou, as it is from the
+  // ground there at this very moment, looking south, and the same for every
+  // visitor. The two watchers on the home page sit on the Moon and look at
+  // the Earth; the stars around it are the ones seen from down here. It turns
+  // with the Earth: 15 degrees an hour, round once a day, and on through the
+  // seasons. By day these stars are up there too, only the light hides them.
   //
   // The bright stars are real (signal-sky-stars.js, to magnitude 5.8), each
   // where it belongs. Fainter ones, and the faint light of the Milky Way
@@ -66,17 +66,10 @@
     });
   }
 
-  // Where the visitor stands. The time zone gives the longitude (an hour is
-  // 15 degrees, summer time left out); nothing is asked and nothing is sent.
-  // It does not give the latitude, so everyone is at 40 degrees north: New
-  // York, Beijing, Madrid.
-  const LATITUDE = 40;
-  function zenith(time) {
-    const year = new Date(time).getFullYear();
-    const offset = Math.max(new Date(year, 0, 1).getTimezoneOffset(), new Date(year, 6, 1).getTimezoneOffset());
-    const turned = 280.4606 + 360.9856473 * (time / 864e5 - 10957.5);
-    return [(turned - offset / 4) * RAD, LATITUDE * RAD];
-  }
+  // Hangzhou, in degrees north and east, and the point of the sky straight
+  // above it: the sidereal time there, and its latitude.
+  const PLACE = [30.25, 120.17];
+  const zenith = time => [(280.4606 + 360.9856473 * (time / 864e5 - 10957.5) + PLACE[1]) * RAD, PLACE[0] * RAD];
   const [meridian, latitude] = zenith(Date.now());
   const overhead = unit(meridian, latitude);
   // Due south, on the horizon; up is overhead, and west is on the right.
